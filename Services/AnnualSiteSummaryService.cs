@@ -52,6 +52,7 @@ public static class AnnualSiteSummaryService
     {
         col.Item().Element(c => Summary(c, data.Counts));
         col.Item().Element(c => UnitTable(c, data.Units));
+        if (data.Downtime.Count > 0) col.Item().Element(c => DowntimeTable(c, data.Downtime, data.Period.To.Year));
         col.Item().Element(c => SessionTable(c, data.Sessions));
     }
 
@@ -154,6 +155,27 @@ public static class AnnualSiteSummaryService
                 table.Cell().Element(Cell).Text(u.Status);
             }
         });
+    });
+
+    /// <summary>Days out of service per unit (B3.06), only when some unit had any.</summary>
+    private static void DowntimeTable(IContainer container, IReadOnlyList<UnitDowntimeSummary> units, int year) => container.Column(col =>
+    {
+        Heading(col, $"Days out of service in {year}");
+        col.Item().PaddingTop(4).Table(table =>
+        {
+            table.ColumnsDefinition(c => { c.RelativeColumn(2.5f); c.RelativeColumn(0.8f); c.RelativeColumn(4f); });
+            table.Header(h =>
+            {
+                foreach (var title in new[] { "Unit", "Days", "Periods" }) h.Cell().Element(HeaderCell).Text(title).SemiBold();
+            });
+            foreach (var u in units)
+            {
+                table.Cell().Element(Cell).Text(u.UnitLabel);
+                table.Cell().Element(Cell).Text(u.Days.ToString(CultureInfo.CurrentCulture));
+                table.Cell().Element(Cell).Text(string.Join("; ", u.Periods.Take(6).Select(p => $"{p.RangeText} ({p.SourceText.ToLowerInvariant()})")) + (u.Periods.Count > 6 ? $"; and {u.Periods.Count - 6} more" : ""));
+            }
+        });
+        col.Item().PaddingTop(2).Text($"Whole calendar days; total {units.Sum(u => u.Days)} unit-days.").FontSize(7).FontColor(Muted);
     });
 
     private static void SessionTable(IContainer container, IReadOnlyList<AnnualSessionRow> sessions) => container.Column(col =>

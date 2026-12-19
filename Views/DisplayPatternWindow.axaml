@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Olympus_2.Controls"
+        x:Class="Olympus_2.Views.DisplayPatternWindow"
+        Title="Monitor test pattern"
+        WindowState="FullScreen" SystemDecorations="None" ShowInTaskbar="False" Topmost="True"
+        Background="Black" Cursor="None">
+    <!-- A monitor QC pattern (B3.04) filling the screen. Esc, Enter or a click closes it. -->
+    <controls:DisplayPatternCanvas x:Name="Canvas" />
+</Window>

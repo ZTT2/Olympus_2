@@ -1,3 +1,4 @@
+using ShadUI;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -703,6 +704,11 @@ public partial class HomeViewModel : PageViewModel
                 // Tasks are added and edited on Boards (DSH-14); the Dashboard only shows them.
                 if (!CanOpenPhysicistApplications) return;
                 Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards => WhenShown(() => boards.AddTaskCommand.Execute(null)));
+                break;
+            case SearchActionKind.MonitorPatterns:
+                if (!ClientAccess.CanTest(GlobalConfig.currentUser)) return;
+                UnitTabDialogs.Ensure<Views.DisplayPatternsView, DisplayPatternsViewModel>(Dialog);
+                Dialog.CreateDialog(new DisplayPatternsViewModel(Dialog)).Dismissible().Show();
                 break;
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();

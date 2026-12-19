@@ -84,6 +84,9 @@ public sealed record AnnualSiteSummary(
     IReadOnlyList<AnnualSessionRow> Sessions)
 {
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+
+    /// <summary>The days each unit was out of service in the period's year (B3.06), units with none left out; empty for an account that is not staff.</summary>
+    public IReadOnlyList<UnitDowntimeSummary> Downtime { get; init; } = [];
 }
 
 /// <summary>What <see cref="AnnualSiteSummaryData.Build"/> works from: the site's units, their completed test sessions and follow-ups.</summary>
@@ -191,6 +194,9 @@ public static class AnnualSiteSummaryData
         var counts = SessionResultCounts.For(sessions.Where(s => s.Id is not null).Select(s => s.Id!.Value).ToList());
         var followUps = units.SelectMany(u => TestIssues.Get(u.id, includeResolved: true).Select(i => i with { UnitId = u.id!.Value })).ToList();
         var summary = Build(new AnnualSummaryInput(site, period, units, sessions, counts, followUps, TestSchedule.GetIntervals(), now));
-        return summary with { Letterhead = PracticeBrandManager.LoadLetterhead() };
+        var downtime = ClientAccess.CanEdit(GlobalConfig.currentUser)
+            ? UnitDowntime.ForSite(units, period.To.Year, period.To.Date)
+            : [];
+        return summary with { Letterhead = PracticeBrandManager.LoadLetterhead(), Downtime = downtime };
     }
 }

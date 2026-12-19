@@ -121,4 +121,19 @@ public class UnitDowntimeTests
         vm.AddPeriodCommand.Execute(null);   // nothing typed
         Assert.NotNull(vm.Message);
     }
+
+    [Fact]
+    public void The_annual_summary_lists_days_out_of_service_only_when_some_unit_had_any()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = Admin;
+        var (site, unit) = db.AddSiteAndUnit("Mercy North", "SN-1");
+        var period = Olympus_2.Services.AnnualPeriod.CalendarYear(2026, Today);
+        var none = Olympus_2.Services.AnnualSiteSummaryData.Read(site.SiteID!.Value, period, Today)!;
+        Assert.Empty(none.Downtime);
+        UnitDowntime.AddManual(unit.id!.Value, new DateTime(2026, 5, 1), new DateTime(2026, 5, 3), "Tube");
+        var summary = Olympus_2.Services.AnnualSiteSummaryData.Read(site.SiteID.Value, period, Today)!;
+        Assert.Equal(3, Assert.Single(summary.Downtime).Days);
+        Assert.True(Olympus_2.Services.AnnualSiteSummaryService.GeneratePdf(summary).Length > 1000);
+    }
 }
