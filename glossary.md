@@ -182,6 +182,9 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
+| Contract specification | One promise of a unit's purchase contract: quantity, promised value, tolerance (±5 %, ±0.5, ≤ x, ≥ x), conditions, contract clause and whether a field measurement can be compared with it. Compared with the unit's acceptance test. *Avoid:* spec (alone: the reference model's specification is another thing). | Contract Specifications… (Equipment Register unit menu) | `ContractSpec`, `ContractSpecs`; table `ContractSpecs` (B5.27) |
+| Punch list | The contract promises the acceptance test missed that can be compared in the field, as a PDF or CSV for the vendor. A miss that is not field-comparable is listed for information only. *Avoid:* defect list (apron defects are another thing). | Punch List as PDF / CSV | `ContractSpecs.PunchList`, `ContractPunchListSheet` (B5.27) |
+| Display QA names | The editable table of column and XML names in display QA exports (Barco QAWeb, EIZO RadiCS) that mean each TG-270 quantity (Lmax, Lmin, Lamb, calibration target, luminance ratio, GSDF error, serial). A QA export opened in a display table's Import is turned into that table's columns through it. *Avoid:* mapping (alone). | Administration › Practice › Display QA Names | `DisplayQaMapping`, `DisplayQaImport` (B5.26) |
 | Test protocol | The JSON file that defines every test for one unit modality. *Avoid:* protocol (alone). | | `TestProtocol`, `TestProtocolService`; `TestProtocols/*.json` |
 | Test | One check defined in a test protocol (e.g. kVp accuracy). *Avoid:* test item, check. | Tests tab (testing dialog) | `TestDefinition` (`id`) |
 | Section | The heading a test is grouped under in a test protocol. | | `TestDefinition.Section` |
@@ -732,6 +735,8 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
+
+| Design completeness check | The rules review in the Approve / Return with Comments dialog of a design In Review: every NCRP 147 input (P, T, U, W and its source, distance d, material, thickness, a named adjacent area with its own occupancy) is there. Findings are Missing, Check or Note; it never calculates. With a Claude API key the dialog can also list reviewer questions, marked AI-made (design numbers and area words only). *Avoid:* AI review, auto-approval. | Completeness check; Ask Claude for review questions | `ShieldingDesignReview`, `ShieldingReviewQuestions` (B5.28) |
 | Shielding design | An NCRP 147 shielding calculation for one unit's room, with revision, type, status and designer. *Avoid:* design (alone) outside shielding. | Shielding Designs | `ShieldingDesign`, `ShieldingManager`; table `ShieldingDesigns` |
 | Barrier | A wall, door or window with its shielding inputs and required thickness. | Barrier | `ShieldingBarrier`; table `ShieldingBarriers` |
 | Shielding lens | The Shielding page's opening list: every design at every site grouped by site, with the views Designs, Verifications and Rooms (SHD-01, SHD-07, SHD-08). *Avoid:* site picker. | Designs / Verifications / Rooms (view switch) | `ShieldingLensViewModel`, `ShieldingLensRow`, `ShieldingVerificationLensRow`, `ShieldingRoomTile`, `ShieldingLens`; `ShieldingViewModel.Lens` |
@@ -1055,6 +1060,8 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
+| Apron defect measurement | The size of holes and cracks on a lead apron, thyroid shield or glove from an image with a scale marker of known length: each defect's area (cm²) and length (cm), tagged Thyroid, Critical organs or Elsewhere, compared with the rejection criteria. Saved as a fluoroscopic check with the annotated image attached. A fold or seam can look like a defect: it can be left out. *Avoid:* apron QA (alone). | Measure defects (Lead aprons tab) | `ApronDefectAnalyzer` (Olympus.PhantomQa), `ApronDefectPanelViewModel` (B5.30) |
+| Rejection criteria (apron) | The editable table of the largest defect area per region of a lead item (thyroid, critical organs, elsewhere), optionally a total area and a length. The shipped values follow Lambert and McKeon (2001) as read and are marked verify until a physicist checks them. | Rejection criteria | `ApronCriteria`, setting `Apron.RejectionCriteria` (B5.30) |
 | Compliance (page) | The staff page for what a person or a site must keep current: credentials, education, lead items, safety notices, badge doses, training, inspections, revised standards, skills and state forms. One tab each, one site group filter above them. Staff only. *Avoid:* regulatory (that is the clock on the Dashboard). | Compliance (page); Compliance (Needs attention line) | `ComplianceViewModel`, `ComplianceTabViewModel`, `ApplicationPageNames.Compliance` |
 | Logbook | A trainee's own record of the tests started, the signature each got and the hours recorded. A line comes from the test, never from a typed number; hours come from recorded time. The trainee reads only the own logbook. *Avoid:* diary, timesheet. | Logbook (page) | `Logbook`, `LogbookEntries`, `LogbookViewModel` |
 | Badge result | One wearer's dose for one period at one site, from a vendor's report. Confidential: read by administrators and by a physicist who holds the badge right for that site. *Avoid:* dosimetry result (the Dosimetry page is patient dose). | Badge doses (tab) | `BadgeResults`, `BadgeResult`, `BadgeImport` |
