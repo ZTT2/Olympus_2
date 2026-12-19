@@ -2,6 +2,7 @@ using System.Net;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
+using Olympus.SyncService.Links;
 using static Olympus.SyncService.Tests.SyncDriver;
 
 namespace Olympus.SyncService.Tests;
@@ -18,11 +19,46 @@ public sealed class DoseExplainerPageTests : IDisposable
 
     private static readonly string Code = DoseExplainerPages.NewCode();
 
-    private PushChange Page(string uid, string? revoked = null, string unitLabel = "Ysio <script>alert(1)</script>") =>
-        Up(DoseExplainerPages.Table, uid, Row(("UnitID", Link(_w.Unit)), ("Code", Code),
-            ("Content", DoseExplainerPages.Write(new DoseExplainerContent("Bright Physics", unitLabel, "2026-11-08",
+    private PushChange Page(string uid, string? revoked = null, string unitLabel = "Ysio <script>alert(1)</script>", string? code = null, string? content = null) =>
+        Up(DoseExplainerPages.Table, uid, Row(("UnitID", Link(_w.Unit)), ("Code", code ?? Code),
+            ("Content", content ?? DoseExplainerPages.Write(new DoseExplainerContent("Bright Physics", unitLabel, "2026-11-08",
                 [new DoseExplainerRow("Chest X-ray", "0.1 mSv", "about 12 days of natural background radiation", "Typical adult value")]))),
             ("PublishedBy", "Pat"), ("PublishedDate", "2026-11-09 10:00:00"), ("RevokedDate", revoked)));
+
+    [Fact]
+    public async Task A_page_with_a_duplicate_or_bad_code_is_refused()
+    {
+        await _w.SetUpAsync();
+        var pat = new SyncDriver(_w.S, _w.Pat);
+        var uid = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await pat.PushOneAsync(Page(uid))).Status);
+        Assert.Equal(ChangeStatus.Rejected, (await pat.PushOneAsync(Page(NewUid()))).Status);                       // another live page's code
+        Assert.Equal(ChangeStatus.Rejected, (await _w.Admin.PushOneAsync(Page(NewUid()))).Status);                  // administrators too
+        Assert.Equal(ChangeStatus.Rejected, (await pat.PushOneAsync(Page(NewUid(), code: "short"))).Status);
+        Assert.Equal(ChangeStatus.Rejected, (await pat.PushOneAsync(Page(NewUid(), code: DoseExplainerPages.NewCode()[..21] + "!"))).Status);
+        Assert.Equal(ChangeStatus.Rejected, (await pat.PushOneAsync(Page(NewUid(), code: DoseExplainerPages.NewCode(), content: "not a page"))).Status);
+        // Its own code again (a revoke) is fine; once deleted, the code is free.
+        Assert.Equal(ChangeStatus.Accepted, (await pat.PushOneAsync(Page(uid, "2026-11-10 10:00:00") with { BaseSeq = _w.S.Get<IRowStore>().Find(uid)!.Seq, ChangedAt = Clock.At(5) })).Status);
+        Assert.Equal(ChangeStatus.Accepted, (await pat.PushOneAsync(Del(DoseExplainerPages.Table, uid, _w.S.Get<IRowStore>().Find(uid)!.Seq))).Status);
+        Assert.Equal(ChangeStatus.Accepted, (await pat.PushOneAsync(Page(NewUid()))).Status);
+    }
+
+    [Fact]
+    public async Task Dose_page_traffic_does_not_block_expiring_links()
+    {
+        await _w.SetUpAsync();
+        var link = await _w.ReportLinkAsync();
+        for (var i = 0; i < LinkThrottle.WrongPerAddress; i++) await GetAsync("not-a-code");
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(Code)).Status);
+        for (var i = 0; i < LinkThrottle.PerAddress; i++) await GetAsync(DoseExplainerPages.NewCode());
+        Assert.Equal(HttpStatusCode.OK, (await _w.OpenAsync(link.Token)).StatusCode);   // the address's expiring links still open
+
+        var throttle = new LinkThrottle(TimeProvider.System);
+        for (var i = 0; i < LinkThrottle.PerAddress; i++) Assert.True(throttle.AdmitDosePage("waiting room"));
+        Assert.False(throttle.AdmitDosePage("waiting room"));
+        for (var i = 0; i < LinkThrottle.WrongPerAddress; i++) throttle.WrongDoseCode("waiting room");
+        Assert.True(throttle.AdmitAddress("waiting room"));
+    }
 
     private async Task<(HttpStatusCode Status, string Html)> GetAsync(string code)
     {

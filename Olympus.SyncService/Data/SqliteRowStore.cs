@@ -268,23 +268,8 @@ public sealed partial class SqliteRowStore : IRowStore
         string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
         : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload)
         : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
-        : string.Equals(table, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) ? WithoutFetalPatient(payload)
+        : string.Equals(table, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) ? FetalDoseWriteCheck.WithoutPatient(payload)
         : payload;
-
-    /// <summary>A fetal dose row without its patient (MRN, name, birth date) and its letter.</summary>
-    internal static string WithoutFetalPatient(string payload)
-    {
-        var root = JsonNode.Parse(payload)!.AsObject();
-        var row = SyncPayload.Row(root);
-        var changed = false;
-        foreach (var column in FetalDoseWrites.PatientColumns.Append("Letter"))
-            if (row[column] is not null)
-            {
-                row[column] = null;
-                changed = true;
-            }
-        return changed ? SyncPayload.Canonical(root) : payload;
-    }
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {
@@ -511,6 +496,18 @@ public sealed partial class SqliteRowStore : IRowStore
                         UNION SELECT r.Uid FROM Rows r JOIN Below b ON r.ParentUid = b.Uid)
                     UPDATE Rows SET SiteUid = $b WHERE Uid IN (SELECT Uid FROM Below)
                     """, uid, siteUid);
+
+        public IReadOnlyList<string> LiveUidsOf(string table)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid FROM Rows WHERE TableName = $t AND Deleted = 0";
+            command.Parameters.AddWithValue("$t", table);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
 
         public IReadOnlyList<string> UidsOfSite(string siteUid)
         {

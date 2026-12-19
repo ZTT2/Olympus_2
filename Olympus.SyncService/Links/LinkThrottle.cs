@@ -29,6 +29,23 @@ public sealed class LinkThrottle(TimeProvider time, int maxKeys = LinkThrottle.M
         lock (_gate) return Add("link:" + tokenHash, PerLink);
     }
 
+    /// <summary>
+    /// Counts a request for a patient dose page (B3.09) from <paramref name="address"/>, in buckets of their own: a waiting room's traffic or a
+    /// guessed code never holds up the address's expiring links. False when it has to wait.
+    /// </summary>
+    public bool AdmitDosePage(string address)
+    {
+        lock (_gate) return Count(DoseWrong + address) < WrongPerAddress && Add(DoseFrom + address, PerAddress);
+    }
+
+    /// <summary>The address asked for a dose page with a code that is not one as made.</summary>
+    public void WrongDoseCode(string address)
+    {
+        lock (_gate) Add(DoseWrong + address, WrongPerAddress);
+    }
+
+    private const string DoseFrom = "dose-from:", DoseWrong = "dose-wrong:";
+
     /// <summary>The address gave a secret that no link has.</summary>
     public void Wrong(string address)
     {
@@ -68,7 +85,7 @@ public sealed class LinkThrottle(TimeProvider time, int maxKeys = LinkThrottle.M
     }
 
     private static int LimitOf(string key) =>
-        key.StartsWith("link:", StringComparison.Ordinal) ? PerLink : key.StartsWith("wrong:", StringComparison.Ordinal) ? WrongPerAddress : PerAddress;
+        key.StartsWith("link:", StringComparison.Ordinal) ? PerLink : key.StartsWith("wrong:", StringComparison.Ordinal) || key.StartsWith(DoseWrong, StringComparison.Ordinal) ? WrongPerAddress : PerAddress;
 
     private void Sweep()
     {
