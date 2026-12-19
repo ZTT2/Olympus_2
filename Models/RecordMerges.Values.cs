@@ -181,7 +181,9 @@ public static partial class MergeLabels
         ("ResourceShares", "Shared documents"), ("TeamChannels", "Team channels"), ("LeadApronItems", "Lead aprons"), ("SafetyNoticeUnits", "Safety notice units"), ("BadgeResults", "Badge results"), ("TrainingRecords", "Training records"), ("RegulatorInspections", "Regulator inspections"), ("VisitReminders", "Visit prep lists"), ("Watches", "Watches"), ("SimulatedUnits", "Simulated units"),
         ("TestIssues", "Follow-ups"), ("UnitDownMarks", "Marks of a unit down or back"), ("VisitRatings", "Visit ratings"),
         ("ServiceAgreements", "Service agreements"), ("ServiceAgreementLines", "Service agreements"), ("Quotes", "Quotes"), ("QuoteLines", "Quotes"),
-        ("Invoices", "Invoices"), ("InvoiceLines", "Invoices"), ("OutsideWork", "Work outside an agreement"), ("VisitExpenses", "Visit expenses"), ("UnitReplacementPlans", "Replacement plans")
+        ("Invoices", "Invoices"), ("InvoiceLines", "Invoices"), ("OutsideWork", "Work outside an agreement"), ("VisitExpenses", "Visit expenses"), ("UnitReplacementPlans", "Replacement plans"),
+        ("RadiationIncidents", "Radiation incidents"), ("NmSurveys", "NM surveys"), ("DecayStorageItems", "Decay-in-storage waste"), ("MrImplantChecks", "MR implant checks"),
+        ("TechniqueCharts", "Technique charts"), ("ScatterMaps", "Scatter maps")
     ];
 
     public static string Of(string table) => Known.FirstOrDefault(k => k.Table == table).Label ?? Words(table);

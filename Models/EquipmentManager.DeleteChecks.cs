@@ -52,6 +52,11 @@ public static partial class EquipmentManager
         var recordsText = compliance.Plural("compliance record");
         if (compliance > 0)
             throw new InvalidOperationException($"The site \"{name}\" still has {recordsText} (lead aprons, training or inspections). Delete them under Compliance first, then delete the site.");
+        // Radiation and MR safety records (B3 G4): incidents, NM surveys and decay-in-storage are regulatory records, never deleted along with a site.
+        var safety = Db.ScalarLong(transaction, "SELECT (SELECT COUNT(*) FROM RadiationIncidents WHERE SiteID = $id) + (SELECT COUNT(*) FROM NmSurveys WHERE SiteID = $id) + " +
+            "(SELECT COUNT(*) FROM DecayStorageItems WHERE SiteID = $id) + (SELECT COUNT(*) FROM MrImplantChecks WHERE SiteID = $id)", ("$id", id));
+        if (safety > 0)
+            throw new InvalidOperationException($"The site \"{name}\" still has {safety.Plural("radiation safety record")} (incidents, surveys, waste or implant checks). Delete them under Compliance › Radiation Safety first, then delete the site.");
         var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
         var documents = SiteDocumentManager.CountForSite(transaction, id);
         if (units > 0 || reports > 0 || documents > 0)
@@ -85,6 +90,9 @@ public static partial class EquipmentManager
         EnsureHoldsNoMerge(transaction, "Units", id, $"This unit ({label})");
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SafetyNoticeUnits WHERE UnitID = $id", ("$id", id)) > 0)
             throw new InvalidOperationException($"This unit ({label}) is named on a safety notice. Take it off the notice under Compliance first, then delete the unit.");
+        if (Db.ScalarLong(transaction, "SELECT (SELECT COUNT(*) FROM RadiationIncidents WHERE UnitID = $id) + (SELECT COUNT(*) FROM TechniqueCharts WHERE UnitID = $id) + " +
+                "(SELECT COUNT(*) FROM ScatterMaps WHERE UnitID = $id)", ("$id", id)) is > 0 and var safety)
+            throw new InvalidOperationException($"This unit ({label}) has {safety.Plural("radiation safety record")} (incidents, technique charts or scatter maps). Delete them under Compliance › Radiation Safety first, then delete the unit.");
         var signedSessions = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND SignedDate IS NOT NULL", ("$id", id));
         var signedVerifications = Shielding.ShieldingVerificationManager.CountSignedForUnit(transaction, id);
         if (signedSessions > 0 || signedVerifications > 0)

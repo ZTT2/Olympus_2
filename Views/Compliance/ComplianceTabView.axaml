@@ -66,6 +66,35 @@
                 </StackPanel>
             </Border>
 
+            <!-- B3 G4: what the tab works out for the line being changed (deadlines, conditions against each magnet, doses), with its picture and buttons -->
+            <Border Classes="Panel" IsVisible="{Binding HasPanel}">
+                <StackPanel DataContext="{Binding Panel}" x:DataType="vm:CompliancePanel">
+                    <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="{Binding Title}" /></Border>
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Lead}" IsVisible="{Binding HasLead}" />
+                        <Image Source="{Binding Picture}" IsVisible="{Binding HasPicture}" Stretch="Uniform" HorizontalAlignment="Left" MaxHeight="{DynamicResource CardBodyMaxHeight}" />
+                        <ItemsControl ItemsSource="{Binding Lines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComplianceResult">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel VerticalAlignment="Center" Spacing="0">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                                        </StackPanel>
+                                        <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Status}" VerticalAlignment="Center" IsVisible="{Binding HasStatus}" />
+                                        <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" IsVisible="{Binding HasAction}" Content="{Binding Action.Label}" Command="{Binding Action.Command}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Buttons}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ComplianceAction"><Button Classes="Secondary" Content="{Binding Label}" Command="{Binding Command}" /></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Border Classes="Panel" IsVisible="{Binding ShowForm}">
                 <StackPanel>
                     <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="{Binding SaveText}" /></Border>
@@ -76,6 +105,8 @@
                                     <StackPanel Margin="0,0,0,8">
                                         <TextBox IsVisible="{Binding IsText}" Text="{Binding Text}" MaxLength="1000" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
                                                  shadUi:ControlAssist.Hint="{Binding Hint}" />
+                                        <TextBox IsVisible="{Binding IsLongText}" Text="{Binding Text}" MaxLength="20000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                                 shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}" shadUi:ControlAssist.Hint="{Binding Hint}" />
                                         <controls:DateField IsVisible="{Binding IsDate}" Label="{Binding Label}" SelectedDate="{Binding Date}" />
                                         <ComboBox IsVisible="{Binding IsChoice}" IsEnabled="{Binding HasChoices}" PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
                                                   ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" />

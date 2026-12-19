@@ -179,6 +179,12 @@
                             <TextBlock VerticalAlignment="Center" Text="Building Stack" />
                         </StackPanel>
                     </ToggleButton>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsMrSafety}" ToolTip.Tip="MR safety layer: each magnet's 5 G line from its model's fringe-field extents, and the MR zones I to IV">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Magnet" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="MR Safety" />
+                        </StackPanel>
+                    </ToggleButton>
                     <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsShielding}" ToolTip.Tip="Shielding layer: each unit's shielding design state; rooms with a design are hatched">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                             <LucideIcon Kind="Shield" Size="14" />
@@ -386,6 +392,33 @@
                         <Button Classes="Outline" Content="Done" HorizontalAlignment="Left" Command="{Binding CloseTraceCommand}" />
                     </StackPanel>
 
+                    <!-- MR safety layer (B3.15): zones I to IV and what the fringe-field lines show -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsMrPanel}">
+                        <TextBlock Classes="PanelTitle" Text="MR Safety" />
+                        <ItemsControl ItemsSource="{Binding MrNotes}" IsVisible="{Binding HasMrNotes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="0,0,0,4" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="Body" Text="{Binding ZoneText}" />
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanPaintZones}">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Choose a zone, then drag a box on the drawing. A box painted later lies over an earlier one; click a zone with the tool to take it off." />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Content="Zone I" Command="{Binding PaintZoneCommand}" CommandParameter="1" ToolTip.Tip="Zone I: open to the public" />
+                                <Button Classes="Outline" Content="Zone II" Command="{Binding PaintZoneCommand}" CommandParameter="2" ToolTip.Tip="Zone II: where patients are greeted and screened" />
+                                <Button Classes="Outline" Content="Zone III" Command="{Binding PaintZoneCommand}" CommandParameter="3" ToolTip.Tip="Zone III: screened people only, under MR personnel" />
+                                <Button Classes="Outline" Content="Zone IV" Command="{Binding PaintZoneCommand}" CommandParameter="4" ToolTip.Tip="Zone IV: the magnet room" />
+                            </WrapPanel>
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasZones}">
+                                <Button Classes="Ghost" Content="Undo Zone" Command="{Binding UndoZoneCommand}" />
+                                <Button Classes="Ghost" Content="Clear Zones" Command="{Binding ClearZonesCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Print includes the zones and lines while this layer is on." />
+                    </StackPanel>
+
                     <!-- Set Scale: two clicks on a known length -->
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSettingScale}">
                         <TextBlock Classes="PanelTitle" Text="Set Scale" />
@@ -530,6 +563,13 @@
                                     <Button Grid.Column="1" Classes="Ghost" Content="Open Shielding" IsVisible="{Binding HasSelectedShielding}" Command="{Binding OpenShieldingCommand}"
                                             ToolTip.Tip="Open the unit's shielding design on the site's Shielding tab" />
                                 </Grid>
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanTurnBore}">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding BoreText}" />
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Outline" Content="Turn Bore 15°" Command="{Binding TurnBoreCommand}" CommandParameter="15" ToolTip.Tip="Turn the bore axis 15° clockwise: the fringe-field lines stretch along it" />
+                                        <Button Classes="Outline" Content="Turn Bore 90°" Command="{Binding TurnBoreCommand}" CommandParameter="90" ToolTip.Tip="Turn the bore axis a quarter turn" />
+                                    </WrapPanel>
+                                </StackPanel>
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedRoomArea}" IsVisible="{Binding SelectedRoomArea, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanOutlineSelected}">
                                     <Button Classes="Outline" Command="{Binding StartFindRoomCommand}" ToolTip.Tip="Click inside the unit's room on the drawing: its outline is found from the walls">
