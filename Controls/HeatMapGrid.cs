@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Avalonia;
@@ -48,15 +49,25 @@ public sealed class HeatMapGrid : Control
     private double Resource(string key, double fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out var v) && v is double d && d > 0 ? d : fallback;
 
-    private IBrush Brush(string key) =>
-        this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
+    /// <summary>Theme brushes already looked up during the current render; cleared at the start of each render so a theme switch is always picked up.</summary>
+    private readonly Dictionary<string, IBrush> _renderBrushes = new();
+
+    private IBrush Brush(string key)
+    {
+        if (_renderBrushes.TryGetValue(key, out var cached)) return cached;
+        var brush = this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
+        _renderBrushes[key] = brush;
+        return brush;
+    }
 
     private double CellSize => Resource("QcDayCellWidth", 44);
     private double FontSize => Resource("FontSizeCaption", 14);
     private double Gap => Math.Max(2, CellSize / 12);
 
+    private static readonly Typeface LabelFace = new(FontFamily.Default);
+
     private static FormattedText Text(string text, double size, IBrush brush) =>
-        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default), size, brush);
+        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFace, size, brush);
 
     private (double RowLabelWidth, double ColumnLabelHeight) Labels()
     {
@@ -114,6 +125,7 @@ public sealed class HeatMapGrid : Control
 
     public override void Render(DrawingContext context)
     {
+        _renderBrushes.Clear();
         var data = Data ?? HeatMapData.Empty;
         if (data.IsEmpty) return;
         var scale = Scale ?? HeatMapScale.ZScore;
@@ -149,7 +161,7 @@ public sealed class HeatMapGrid : Control
                 var cell = data.At(r, c);
                 if (cell is null)
                 {
-                    context.DrawRectangle(null, new Pen(empty, 1), rect.Deflate(gap));
+                    context.DrawRectangle(null, DrawingCache.GetPen(empty, 1), rect.Deflate(gap));
                     continue;
                 }
 

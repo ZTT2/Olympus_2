@@ -143,3 +143,19 @@ public class InterpTests
         Assert.Throws<ArgumentException>(() => Interp.LogLog([0.0, 1.0], [1.0, 2.0], 0.5));
     }
 }
+
+public class FastFloorTests
+{
+    /// <summary>FastFloor.ToInt is (int)Math.Floor wherever the floor is an int: integers, ±0, one ulp either side, random values.</summary>
+    [Fact]
+    public void Matches_int_math_floor_wherever_the_floor_is_an_int()
+    {
+        var values = new List<double> { 0.0, -0.0, 0.5, -0.5, 1.0, -1.0, 1e-300, -1e-300, int.MaxValue - 0.5, int.MinValue, int.MinValue + 0.5, 2147483646.9999998 };
+        foreach (double k in new[] { 0.0, 1.0, -1.0, 7.0, -7.0, 1730.0, -1731.0, 1e6, -1e6, 1e9, -1e9 })
+            values.AddRange([k, Math.BitDecrement(k), Math.BitIncrement(k)]);
+        var random = new Random(7);
+        for (int i = 0; i < 100_000; i++) values.Add((random.NextDouble() - 0.5) * Math.Pow(10, random.Next(0, 10)));
+        foreach (double x in values)
+            Assert.True((int)Math.Floor(x) == FastFloor.ToInt(x), FormattableString.Invariant($"x = {x:R}"));
+    }
+}

@@ -16,6 +16,9 @@
         <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**;Firmware/**;Olympus.Browser/**;Olympus.Look/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
+        <!-- Speed plan 1.4: a published build is precompiled (ReadyToRun), so start-up and each page's first open don't wait
+             for the JIT. Only a publish for a runtime uses it; Debug and test builds are unchanged. -->
+        <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     </PropertyGroup>
 
     <ItemGroup>

@@ -257,10 +257,17 @@ public partial class DicomImageCanvas : Control
             context.DrawRectangle(null, OverlayPalette.ActivePaneBorder, new Rect(Bounds.Size).Deflate(1));
     }
 
+    /// <summary>The BGRA pixels of the shown frame, kept between redraws (<see cref="EnsureBitmap"/>).</summary>
+    private byte[]? _bgra;
+
     private void EnsureBitmap(ViewerPaneViewModel pane, ImageFrame frame)
     {
         if (!_bitmapStale && ReferenceEquals(_bitmapFrame, frame) && _bitmap is not null) return;
-        var bgra = ImageRenderer.ToBgra(frame, pane.Window, pane.Invert, pane.Lut);
+        // One buffer per canvas, reused while the frame size stays the same (a window/level drag redraws many times a second).
+        var size = frame.Width * frame.Height * 4;
+        if (_bgra is null || _bgra.Length != size) _bgra = new byte[size];
+        var bgra = _bgra;
+        ImageRenderer.FillBgra(frame, pane.Window, pane.Invert, pane.Lut, bgra);
         if (_bitmap is null || _bitmap.PixelSize.Width != frame.Width || _bitmap.PixelSize.Height != frame.Height)
         {
             _bitmap?.Dispose();
@@ -269,8 +276,11 @@ public partial class DicomImageCanvas : Control
         else
         {
             using var fb = _bitmap.Lock();
-            for (var y = 0; y < frame.Height; y++)
-                System.Runtime.InteropServices.Marshal.Copy(bgra, y * frame.Width * 4, fb.Address + y * fb.RowBytes, frame.Width * 4);
+            if (fb.RowBytes == frame.Width * 4)
+                System.Runtime.InteropServices.Marshal.Copy(bgra, 0, fb.Address, size);
+            else
+                for (var y = 0; y < frame.Height; y++)
+                    System.Runtime.InteropServices.Marshal.Copy(bgra, y * frame.Width * 4, fb.Address + y * fb.RowBytes, frame.Width * 4);
         }
         _bitmapFrame = frame;
         _bitmapStale = false;

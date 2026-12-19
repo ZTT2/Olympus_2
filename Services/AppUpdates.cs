@@ -1,4 +1,7 @@
 using System;
+using System.Globalization;
+using System.IO;
+using Olympus_2.Data;
 using System.Threading;
 using System.Threading.Tasks;
 using Velopack;
@@ -243,7 +246,12 @@ public static class AppUpdates
     public static AppUpdateOffer? CheckAtLaunch()
     {
         if (Environment.GetEnvironmentVariable("OLYMPUS_NO_LAUNCH_UPDATE") is { Length: > 0 }) return null;
-        return Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout)).GetAwaiter().GetResult();
+        // Speed plan: a start within an hour of a check that found nothing skips the wait (the background checks still run).
+        var stamp = Path.Combine(GlobalConfig.appFolder, AppUpdateLaunch.StampFileName);
+        if (AppUpdateLaunch.CheckedRecently(stamp, DateTime.UtcNow)) return null;
+        var offer = Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout)).GetAwaiter().GetResult();
+        if (offer is null) AppUpdateLaunch.MarkChecked(stamp, DateTime.UtcNow);
+        return offer;
     }
 
     private static int started;
@@ -293,6 +301,35 @@ public static class AppUpdateLaunch
 {
     /// <summary>The longest the start waits for the feed's answer.</summary>
     public static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>A start this soon after a check that found nothing does not check again (speed plan; the background checks still run).</summary>
+    public static readonly TimeSpan RecheckAfter = TimeSpan.FromHours(1);
+
+    /// <summary>The data folder's file holding the time (UTC, round-trip text) of the last launch check that found nothing.</summary>
+    public const string StampFileName = "last-launch-update-check.txt";
+
+    /// <summary>True when <paramref name="stampFile"/> holds a time less than <see cref="RecheckAfter"/> before <paramref name="nowUtc"/> (and not after it). Never throws.</summary>
+    public static bool CheckedRecently(string stampFile, DateTime nowUtc)
+    {
+        try
+        {
+            if (!File.Exists(stampFile)) return false;
+            if (!DateTime.TryParse(File.ReadAllText(stampFile).Trim(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)) return false;
+            var age = nowUtc - at.ToUniversalTime();
+            return age >= TimeSpan.Zero && age < RecheckAfter;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Writes <paramref name="nowUtc"/> to <paramref name="stampFile"/> (best effort: a failure only means the next start checks again).</summary>
+    public static void MarkChecked(string stampFile, DateTime nowUtc)
+    {
+        try { File.WriteAllText(stampFile, nowUtc.ToString("O", CultureInfo.InvariantCulture)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* checked again next start */ }
+    }
 
     /// <summary>The longest the update window downloads before Olympus starts as it is.</summary>
     public static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);

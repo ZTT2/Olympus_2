@@ -87,8 +87,10 @@ public abstract class QcCanvas : Control
     protected QcPalette Palette => _palette ??= QcPalette.FromTheme(this);
 
     /// <summary>The app's default face, regular or semibold.</summary>
-    protected static Typeface Face(bool semibold = false) =>
-        new(FontFamily.Default, FontStyle.Normal, semibold ? FontWeight.SemiBold : FontWeight.Normal);
+    protected static Typeface Face(bool semibold = false) => semibold ? SemiBoldFace : RegularFace;
+
+    private static readonly Typeface RegularFace = new(FontFamily.Default, FontStyle.Normal, FontWeight.Normal);
+    private static readonly Typeface SemiBoldFace = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
     /// <summary>Text laid out for drawing.</summary>
     protected static FormattedText Text(string text, double size, IBrush brush, bool semibold = false) =>
@@ -118,6 +120,9 @@ public abstract class QcCanvas : Control
 /// <summary>Draws the QC marks: each a small rounded square with its own icon, so no mark depends on colour alone.</summary>
 public static class QcMarks
 {
+    /// <summary>The dashed outline of a due mark.</summary>
+    private static readonly DashStyle DueDash = new(new double[] { 2, 1.5 }, 0);
+
     /// <summary>Draws <paramref name="mark"/> filling <paramref name="box"/> (a square). <see cref="QcMark.Future"/> draws nothing.</summary>
     public static void Draw(DrawingContext context, Rect box, QcMark mark, QcPalette palette)
     {
@@ -126,7 +131,7 @@ public static class QcMarks
         var r = s * 0.25;
         var stroke = Math.Max(1.5, s * 0.09);
         Point P(double x, double y) => new(box.X + box.Width * x, box.Y + box.Height * y);
-        Pen Ink(IBrush brush) => new(brush, stroke, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        Pen Ink(IBrush brush) => DrawingCache.GetPen(brush, stroke, cap: PenLineCap.Round, join: PenLineJoin.Round);
         var inner = box.Deflate(stroke / 2);
 
         switch (mark)
@@ -145,12 +150,12 @@ public static class QcMarks
                 context.DrawEllipse(palette.RecordedInk, null, P(0.5, 0.5), s * 0.13, s * 0.13);
                 break;
             case QcMark.Missed:
-                context.DrawRectangle(null, new Pen(palette.Missed, stroke), inner, r, r);
+                context.DrawRectangle(null, DrawingCache.GetPen(palette.Missed, stroke), inner, r, r);
                 context.DrawLine(Ink(palette.Missed), P(0.35, 0.35), P(0.65, 0.65));
                 context.DrawLine(Ink(palette.Missed), P(0.65, 0.35), P(0.35, 0.65));
                 break;
             case QcMark.Due:
-                context.DrawRectangle(null, new Pen(palette.Due, stroke, new DashStyle(new double[] { 2, 1.5 }, 0)), inner, r, r);
+                context.DrawRectangle(null, DrawingCache.GetPen(palette.Due, stroke, DueDash), inner, r, r);
                 context.DrawEllipse(null, Ink(palette.Due), P(0.5, 0.5), s * 0.22, s * 0.22);
                 DrawPolyline(context, Ink(palette.Due), P(0.5, 0.36), P(0.5, 0.5), P(0.6, 0.56));
                 break;

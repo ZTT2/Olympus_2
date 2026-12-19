@@ -24,7 +24,7 @@ public partial class DashboardViewModel
 
     /// <summary>The open client requests; <paramref name="data"/> is the refresh's one read of sites and units (DSH-21), else read here.</summary>
     private void LoadClientRequests(SitesAndUnits? data = null) =>
-        _ = Loading.Run("the client requests", () =>
+        _ = Loading.RunHeavy("the client requests", () =>
         {
             data ??= SitesAndUnits.Read();
             var units = data.Units.Where(u => u.id is not null).GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());

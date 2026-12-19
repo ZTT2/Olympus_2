@@ -77,6 +77,7 @@ public static partial class TestManager
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
                                CREATE INDEX IF NOT EXISTS IX_TestResults_Session ON TestResults(SessionID);
+                               CREATE INDEX IF NOT EXISTS IX_TestSessions_Status ON TestSessions(Status, TestDate);
                                """);
     }
 

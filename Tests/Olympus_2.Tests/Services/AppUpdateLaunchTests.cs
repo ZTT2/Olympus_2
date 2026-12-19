@@ -130,4 +130,27 @@ public class AppUpdateLaunchTests
     {
         Assert.True(AppUpdateLaunch.CheckTimeout <= TimeSpan.FromSeconds(5));
     }
+
+    [Fact]
+    public void A_start_within_the_hour_of_a_check_that_found_nothing_skips_the_check()
+    {
+        var stamp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"olympus-launch-check-{Guid.NewGuid():N}.txt");
+        try
+        {
+            var now = new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc);
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now));   // never checked
+
+            AppUpdateLaunch.MarkChecked(stamp, now);
+            Assert.True(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(59)));
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(61)));   // an hour on: check again
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(-5)));   // a clock turned back: check
+
+            System.IO.File.WriteAllText(stamp, "not a time");
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now));
+        }
+        finally
+        {
+            System.IO.File.Delete(stamp);
+        }
+    }
 }

@@ -73,12 +73,12 @@ public partial class DashboardViewModel
     {
         if (GroupChoice.Sites is not { } sites)
         {
-            _ = Loading.Run(QcSummaryLoad, () => inputs.Qc, qc => ApplyFollowUps(inputs.Issues, qc));
+            _ = Loading.RunHeavy(QcSummaryLoad, () => inputs.Qc, qc => ApplyFollowUps(inputs.Issues, qc));
             return;
         }
 
         var units = UnitsOf(inputs, sites);
-        _ = Loading.Run(QcSummaryLoad, () => QualityControl.Summary(inputs.Today, units), qc => ApplyFollowUps(inputs.Issues.Where(i => units.Contains(i.UnitId)).ToList(), qc));
+        _ = Loading.RunHeavy(QcSummaryLoad, () => QualityControl.Summary(inputs.Today, units), qc => ApplyFollowUps(inputs.Issues.Where(i => units.Contains(i.UnitId)).ToList(), qc));
     }
 
     private const string QcSummaryLoad = "the QC summary";

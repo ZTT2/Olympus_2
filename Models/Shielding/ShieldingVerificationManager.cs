@@ -277,9 +277,23 @@ public static partial class ShieldingVerificationManager
     public static Dictionary<int, IReadOnlyList<ShieldingVerification>> GetForDesigns(IEnumerable<int?> designIds)
     {
         var result = new Dictionary<int, IReadOnlyList<ShieldingVerification>>();
-        foreach (var designId in designIds)
+        var ids = designIds.OfType<int>().Distinct().ToList();
+        if (ids.Count == 0) return result;
+        try
         {
-            if (designId is not { } id) continue;
+            // One read for the whole list (speed plan), in each design's own order, instead of one query per design.
+            var byDesign = Db.Query($"SELECT {Columns} FROM ShieldingVerifications ORDER BY Date DESC, ID DESC", Read)
+                .ToLookup(v => v.DesignId);
+            foreach (var id in ids) result[id] = byDesign[id].ToList();
+            return result;
+        }
+        catch (SqliteException e)
+        {
+            LogService.Warn("Could not list the verifications of the shielding designs in one read; reading them design by design.", e);
+        }
+
+        foreach (var id in ids)
+        {
             try { result[id] = GetForDesign(id); }
             catch (SqliteException e) { LogService.Warn($"Could not list the verifications of shielding design {id}.", e); }
         }
