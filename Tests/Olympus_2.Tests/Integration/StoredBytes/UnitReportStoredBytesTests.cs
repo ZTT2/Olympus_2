@@ -37,6 +37,7 @@ public class UnitReportStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Annual survey 2026'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;

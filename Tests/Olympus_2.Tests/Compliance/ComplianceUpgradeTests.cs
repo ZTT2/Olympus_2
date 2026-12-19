@@ -45,7 +45,8 @@ public class ComplianceUpgradeTests
         {
             var now = Rows(after, table);
             // The signature of the installed sync triggers is bookkeeping that follows the catalogue; it changes when tables are added.
-            foreach (var row in rows.Where(r => !(table == "SyncState" && r.StartsWith("Triggers|", StringComparison.Ordinal)))) Assert.Contains(row, now);   // no row changed or dropped
+            if (table != "AuditChainMark")   // the audit chain's seal follows the log: it moves when the upgrade appends audit rows
+                foreach (var row in rows.Where(r => !(table == "SyncState" && r.StartsWith("Triggers|", StringComparison.Ordinal)))) Assert.Contains(row, now);   // no row changed or dropped
             if (table != "AuditLog" && SyncSchema.Find(table) is { IsRecord: true }) Assert.True(rows.Count == now.Count, $"{table}: {rows.Count} rows before, {now.Count} after");   // and no record added
         }
 

@@ -99,6 +99,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Siemens Ysio, X-Ray'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4
@@ -111,6 +112,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'GE Revolution, CT'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -123,6 +125,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'Siemens'
         NewValue=text:'Siemens Healthineers'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:6
@@ -135,6 +138,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'Ysio'
         NewValue=text:'Ysio Max'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:7
@@ -147,6 +151,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'X-Ray (Room)'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:8
@@ -159,6 +164,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'first'
         NewValue=text:''
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:9
@@ -171,6 +177,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Yes'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:10
@@ -183,6 +190,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'150'
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:12
@@ -195,6 +203,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'GE Revolution, CT'
         NewValue=null:NULL
         EntityUid=null:xxxx
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:11
@@ -207,6 +216,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'Siemens / Ysio'
         NewValue=text:'Siemens Healthineers / Ysio Max'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;
@@ -284,6 +294,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'AAPM Report 233,  Publication , CT'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:2
@@ -296,6 +307,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'Publication'
         NewValue=text:' Publication '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3
@@ -308,6 +320,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'AAPM Report 233'
         NewValue=text:'AAPM TG-233'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4
@@ -320,6 +333,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'https://example.org/report'
         NewValue=text:'https://example.org/tg233'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -332,6 +346,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:' AAPM '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:6
@@ -344,6 +359,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'2019'
         NewValue=text:' 2019 '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:7
@@ -356,6 +372,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Performance evaluation'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:8
@@ -368,6 +385,7 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'AAPM TG-233'
         NewValue=null:NULL
         EntityUid=null:xxxx
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;

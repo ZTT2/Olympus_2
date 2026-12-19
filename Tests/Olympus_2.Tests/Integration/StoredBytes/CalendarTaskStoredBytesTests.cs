@@ -137,6 +137,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Annual survey, assigned to wp62-admin'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -149,6 +150,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'plan.pdf'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:6
@@ -161,6 +163,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Room 3'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:7
@@ -173,6 +176,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'2026-03-02T11:00:00'
         NewValue=text:'2026-03-02T12:15:30'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:8
@@ -185,6 +189,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'  bring the meter '
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:9
@@ -197,6 +202,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'S/N SN-1'
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:10
@@ -209,6 +215,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Test Hospital'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:11
@@ -221,6 +228,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'plan.pdf'
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:12
@@ -233,6 +241,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'notes.txt'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:13
@@ -245,6 +254,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'No'
         NewValue=text:'Yes'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:14
@@ -257,6 +267,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'To do'
         NewValue=text:'Done'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:15
@@ -269,6 +280,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'No'
         NewValue=text:'Yes'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:16
@@ -281,6 +293,7 @@ public class CalendarTaskStoredBytesTests
         OldValue=text:'Annual survey, assigned to wp62-admin'
         NewValue=null:NULL
         EntityUid=null:xxxx
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;

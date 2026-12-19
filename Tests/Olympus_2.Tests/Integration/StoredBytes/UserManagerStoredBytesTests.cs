@@ -140,6 +140,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'wp62.user, Physicist'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:2
@@ -152,6 +153,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Lovelace'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3
@@ -164,6 +166,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Dr'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4
@@ -176,6 +179,7 @@ public class UserManagerStoredBytesTests
         OldValue=text:'Physicist'
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -188,6 +192,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:' '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:6
@@ -200,6 +205,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Reset for wp62.user, new password required at next sign-in'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:7
@@ -212,6 +218,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Changed for wp62.user with the current password'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;
@@ -290,6 +297,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'wp62.client, Client'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4
@@ -302,6 +310,7 @@ public class UserManagerStoredBytesTests
         OldValue=text:''
         NewValue=text:'Test Hospital'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -314,6 +323,7 @@ public class UserManagerStoredBytesTests
         OldValue=text:'Cli'
         NewValue=text:' Client '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:6
@@ -326,6 +336,7 @@ public class UserManagerStoredBytesTests
         OldValue=text:'Ent'
         NewValue=text:' Ent '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:7
@@ -338,6 +349,7 @@ public class UserManagerStoredBytesTests
         OldValue=null:NULL
         NewValue=text:' 555 '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:8
@@ -350,6 +362,7 @@ public class UserManagerStoredBytesTests
         OldValue=text:'Test Hospital'
         NewValue=text:''
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;

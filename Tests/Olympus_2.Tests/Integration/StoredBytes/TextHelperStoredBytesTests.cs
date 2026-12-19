@@ -45,6 +45,7 @@ public class TextHelperStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Unit S/N SN-1, GE  Healthcare, opened 2026-11-02'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4
@@ -57,6 +58,7 @@ public class TextHelperStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Unit S/N SN-1, Siemens, opened 2026-11-03'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:5
@@ -69,6 +71,7 @@ public class TextHelperStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Fixed'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         """;
 
@@ -96,6 +99,7 @@ public class TextHelperStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Pat Jones'
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         """;
 
@@ -200,6 +204,7 @@ public class TextHelperStoredBytesTests
         OldValue=null:NULL
         NewValue=text:'Dose calibrator, '
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3
@@ -212,6 +217,7 @@ public class TextHelperStoredBytesTests
         OldValue=text:'Tc-99m'
         NewValue=null:NULL
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        Hash=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         """;
 

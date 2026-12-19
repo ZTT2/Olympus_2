@@ -6,7 +6,7 @@
              x:Class="Olympus_2.Views.Compliance.ApronDefectPanel"
              x:DataType="vm:ApronDefectPanelViewModel">
     <!-- Defect measurement of a lead apron (B5.30): an image, a scale marker, the apron area and tagged regions, the defects and the rejection criteria. -->
-    <Border Classes="Panel">
+    <Border Classes="Panel" IsVisible="{Binding HasItem}">
         <StackPanel>
             <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="{Binding ItemLabel, StringFormat='Measure defects: {0}'}" /></Border>
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
