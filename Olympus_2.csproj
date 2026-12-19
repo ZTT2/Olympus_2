@@ -41,6 +41,8 @@
         <EmbeddedResource Include="Regulations\*.json" LogicalName="Regulations.%(Filename)%(Extension)" />
         <!-- Regulatory requirements (D382): what each jurisdiction asks for, one file per jurisdiction (RequirementLibrary). -->
         <EmbeddedResource Include="Regulations\Requirements\*.json" LogicalName="Requirements.%(Filename)%(Extension)" />
+        <!-- Fault-finder rules (B4.09): patterns of failed readings and the faults they point to, physicist-curated data (FaultRuleLibrary). -->
+        <EmbeddedResource Include="FaultRules\*.json" LogicalName="FaultRules.%(Filename)%(Extension)" />
         <!-- Demonstration Data: the practice readings and the facility and unit photos (made by DemoData/build-readings.py and make-photos.py). -->
         <EmbeddedResource Include="DemoData\demo-readings.json;DemoData\photos\*.jpg" LogicalName="DemoData.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
