@@ -2607,4 +2607,38 @@
         <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
 
+    <!-- Collapsible left outline rail and flat vertical section items (Test Session Editor, CAD tool rail) -->
+    <Style Selector="Border.OutlineRail">
+        <Setter Property="Background" Value="{DynamicResource SidebarSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
+    </Style>
+    <Style Selector="Button.OutlineItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="2,0,0,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource OutlineItemPadding}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.OutlineItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
+    <Style Selector="Button.OutlineItem.Active">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+
 </Styles>
