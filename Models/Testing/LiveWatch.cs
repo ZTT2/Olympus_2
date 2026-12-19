@@ -30,7 +30,7 @@ public static class LiveWatch
         if (!Permissions.Has(me, Permission.ReviewTests)) return Permissions.ReviewRefusal;
         if (rule == ReviewerRule.SeniorReviewers && !me.IsSeniorReviewer) return TestReviews.NotSeniorReviewerMessage;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         return DraftHandover.WorkedOn(transaction, id).Contains(me.UserId ?? -1) ? OwnTest : null;
     }
 }

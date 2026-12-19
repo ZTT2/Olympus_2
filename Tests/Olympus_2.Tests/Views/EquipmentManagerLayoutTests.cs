@@ -208,7 +208,7 @@ public class EquipmentManagerLayoutTests
                 Assert.Equal(new[]
                 {
                     "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Share Report Link…", "Email Service Desk…", "Compare with signed version", "View suite",
-                    "Import Past Results…", "Import Provider Report…", "Past Result Imports…", "Delete test…"
+                    "Import Past Results…", "Import Provider Report…", "Past Result Imports…", "Watch Live…", "Delete test…"
                 }, items.Select(m => m.Header as string));
                 Assert.All(items, m => Assert.NotNull(m.Icon));
                 Assert.IsType<Separator>(menu.Items[^2]);
