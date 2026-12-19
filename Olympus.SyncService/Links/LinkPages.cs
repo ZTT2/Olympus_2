@@ -96,9 +96,9 @@ public static class LinkPages
 
     private static string Day(DateTimeOffset at) => at.UtcDateTime.ToString("d MMMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
-    private static string Text(string? value) => HtmlEncoder.Default.Encode(value ?? "");
+    internal static string Text(string? value) => HtmlEncoder.Default.Encode(value ?? "");
 
-    private static string Page(string title, string body) =>
+    internal static string Page(string title, string body) =>
         $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\">" +
         $"<title>{title}</title><style>{Style}</style></head><body><main>{body}</main></body></html>";
 }

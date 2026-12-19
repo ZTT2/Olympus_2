@@ -186,6 +186,14 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+                        <!-- B3.09: a unit's patient dose page and its QR poster -->
+                        <Button HorizontalAlignment="Left" Classes="Secondary" Command="{Binding OpenDoseExplainerCommand}" IsVisible="{Binding CanEdit}"
+                                ToolTip.Tip="Publish a plain page of this unit's typical exam doses for patients, with a QR poster for the waiting room">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="QrCode" />
+                                <TextBlock Text="Patient Dose Page…" />
+                            </StackPanel>
+                        </Button>
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding MonitoringSourceText}" />
                     </StackPanel>
                 </Grid>

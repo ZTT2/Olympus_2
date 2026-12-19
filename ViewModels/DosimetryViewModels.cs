@@ -59,6 +59,7 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
         Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
         Dialog.Register<DoseCompareView, DoseCompareViewModel>();
         Dialog.Register<DisplayFactorsView, DisplayFactorsViewModel>();
+        Dialog.Register<DoseExplainerView, DoseExplainerViewModel>();   // B3.09
         Toast = new ToastManager();
 
         Filters.AddToggle(ChipAbove, "Above notification level", FilterChip.Bad);
