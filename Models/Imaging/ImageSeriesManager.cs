@@ -526,7 +526,8 @@ public static partial class ImageSeriesManager
     /// <summary>
     /// Deletes a series, its rows and then its files. Refused when it is linked to a signed test.
     /// </summary>
-    public static void Delete(int id)
+    /// <param name="alsoRecord">More audit rows written in the same transaction (the retention schedule's, B3.28).</param>
+    public static void Delete(int id, Action<SqliteTransaction>? alsoRecord = null)
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
@@ -535,9 +536,11 @@ public static partial class ImageSeriesManager
         {
             s = Existing(tx, id);
             if (IsSignedSession(tx, s.TestSessionId)) throw new InvalidOperationException(SignedDeleteMessage);
+            Records.LegalHolds.EnsureSeriesNotHeld(tx, id);   // B3.28
             DeleteRows(tx, id);
             AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null,
                 $"Unit {AuditTrail.UnitLabel(tx, s.UnitId)}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
+            alsoRecord?.Invoke(tx);
             tx.Commit();
         }
         if (DeletableFolder(s) is { } folder) Cleanup.TryDeleteFolder(folder, "the image series folder");

@@ -70,28 +70,36 @@ public sealed class ClientReadService(PullService pull)
     private static IEnumerable<T> Urgent<T>(IEnumerable<T> units, Func<T, string> state, Func<T, DateOnly?> next, Func<T, string> label) =>
         units.OrderBy(u => UnitDueState.Urgency(state(u))).ThenBy(u => next(u) ?? DateOnly.MaxValue).ThenBy(label, StringComparer.OrdinalIgnoreCase);
 
-    private ClientView Load(Account account)
+    private ClientView Load(Account account) =>
+        Load(pull.ReadAll(account, Tables).Select(c => (c.Table, c.Uid, c.Row!)), account.UserUid);
+
+    /// <summary>
+    /// The sites, units, completed sessions and intervals of <paramref name="rows"/> (table, Uid, row), with merged duplicates read as
+    /// their kept record. The practice API (B3.30) reads the whole row store through it; the client endpoints read an account's pull.
+    /// <paramref name="ownUserUid"/>: the account's own <c>Users</c> record, for its language; null reads none.
+    /// </summary>
+    internal static ClientView Load(IEnumerable<(string Table, string Uid, JsonObject Row)> rows, string? ownUserUid)
     {
         var view = new ClientView();
         var merged = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var change in pull.ReadAll(account, Tables))
+        foreach (var (table, uid, row) in rows)
         {
-            var row = change.Row!;
-            switch (change.Table)
+            switch (table)
             {
                 case "Sites" or "Units" when MergedRecords.TargetOf(row) is { } kept:
-                    merged[change.Uid] = kept;   // a duplicate: its records are read as the kept record's (Q72)
+                    merged[uid] = kept;   // a duplicate: its records are read as the kept record's (Q72)
                     break;
                 case "Sites":
-                    view.Sites[change.Uid] = Text(row, "SiteName") ?? "Unnamed site";
-                    if (ArchivedSites.IsArchived(row)) view.Archived.Add(change.Uid);
+                    view.Sites[uid] = Text(row, "SiteName") ?? "Unnamed site";
+                    view.SiteRows[uid] = row;
+                    if (ArchivedSites.IsArchived(row)) view.Archived.Add(uid);
                     break;
                 case "Units":
-                    if (SyncPayload.LinkUid(row, "SiteID") is { } unitSite) view.Units.Add(new UnitRow(change.Uid, unitSite, row));
+                    if (SyncPayload.LinkUid(row, "SiteID") is { } unitSite) view.Units.Add(new UnitRow(uid, unitSite, row));
                     break;
                 case "TestSessions":
                     if (string.Equals(Text(row, "Status"), "Complete", StringComparison.Ordinal) && SyncPayload.LinkUid(row, "UnitID") is { } unit)
-                        view.Sessions.Add(new SessionRow(change.Uid, unit, Date(row, "TestDate"), row));
+                        view.Sessions.Add(new SessionRow(uid, unit, Date(row, "TestDate"), row));
                     break;
                 case "SiteTestRules":
                     if (SyncPayload.LinkUid(row, "SiteID") is { } site)
@@ -103,12 +111,12 @@ public sealed class ClientReadService(PullService pull)
                     break;
                 case "Users":
                     // The account's own record: the language of its client pages (B3.10). Other people's records are not read.
-                    if (account.UserUid is { } own && change.Uid == own && Text(row, ClientLanguages.Column) is { } language && ClientLanguages.IsKnown(language))
+                    if (ownUserUid is { } own && uid == own && Text(row, ClientLanguages.Column) is { } language && ClientLanguages.IsKnown(language))
                         view.Language = language == ClientLanguages.English ? null : language;
                     break;
                 case "TestIntervals":
                     // The modality is the row's local key and is not on the wire; the Uid is made from it (StandardUid).
-                    view.Standard[change.Uid] = Number(row, "IntervalMonths");
+                    view.Standard[uid] = Number(row, "IntervalMonths");
                     break;
             }
         }
@@ -123,14 +131,15 @@ public sealed class ClientReadService(PullService pull)
         return view;
     }
 
-    private sealed record UnitRow(string Uid, string Site, JsonObject Row);
+    internal sealed record UnitRow(string Uid, string Site, JsonObject Row);
 
-    private sealed record SessionRow(string Uid, string Unit, DateOnly? Date, JsonObject Row);
+    internal sealed record SessionRow(string Uid, string Unit, DateOnly? Date, JsonObject Row);
 
     /// <summary>What one account may see of sites, units, completed sessions and intervals.</summary>
-    private sealed class ClientView
+    internal sealed class ClientView
     {
         public Dictionary<string, string> Sites { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, JsonObject> SiteRows { get; } = new(StringComparer.Ordinal);
         public List<UnitRow> Units { get; } = [];
         public List<SessionRow> Sessions { get; } = [];
         public List<(DateOnly Week, ClientOnCall Line)> OnCall { get; } = [];
@@ -179,7 +188,7 @@ public sealed class ClientReadService(PullService pull)
     /// <summary>A modality as a rule key: trimmed, upper case, empty for none (a rule for every modality).</summary>
     private static string Modality(string? modality) => modality?.Trim().ToUpperInvariant() ?? string.Empty;
 
-    private static string? Text(JsonObject row, string column) =>
+    internal static string? Text(JsonObject row, string column) =>
         row[column] is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
 
     private static int? Number(JsonObject row, string column) => row[column] switch

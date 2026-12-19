@@ -35,6 +35,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     public PracticeNoticeEditorViewModel PracticeNoticeEditor { get; } = new();
     public OnCallRotaEditorViewModel OnCallRotaEditor { get; } = new();
 
+    /// <summary>Administration › Practice › Record Retention (B3.28).</summary>
+    public RecordRetentionViewModel RecordRetentionEditor { get; } = new();
+
     /// <summary>Admin › Backups › Asset backup.</summary>
     public AssetBackupViewModel AssetBackup { get; }
 

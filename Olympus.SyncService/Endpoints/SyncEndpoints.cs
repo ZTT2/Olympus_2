@@ -216,6 +216,7 @@ public static partial class SyncEndpoints
         app.MapLinkEndpoints();
         app.MapDoseExplainerEndpoints();   // B3.09: the public patient dose pages
         MapCalendar(app);
+        app.MapPracticeApiEndpoints();   // B3.30: the read-only practice API and the webhooks
     }
 
     private static DateOnly? ClientToday(string? sent, TimeProvider time) =>

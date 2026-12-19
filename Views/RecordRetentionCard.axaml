@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:records="clr-namespace:Olympus_2.Models.Records"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d"
+             x:DataType="vm:RecordRetentionViewModel"
+             x:Class="Olympus_2.Views.RecordRetentionCard">
+    <!-- Record retention (B3.28): rules, legal holds and the administrator's review. Nothing is deleted or archived without a tick and a confirm. -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="Record Retention" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="How long each kind of record is kept, for every state or one state; when both apply, the longer wins. Olympus never deletes or archives anything by itself: Find Records lists what is past its time, and you tick what to act on. A legal hold keeps a site, a unit or a record out of every review and blocks its delete everywhere. Signed tests are never deleted." />
+
+                <TextBlock Classes="GroupLabel" Text="RULES" />
+                <ItemsControl ItemsSource="{Binding Rules}" IsVisible="{Binding HasRules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="records:RetentionRule">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <TextBlock VerticalAlignment="Center" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Classes="Ghost" ToolTip.Tip="Remove this rule" AutomationProperties.Name="Remove rule"
+                                        Command="{Binding $parent[UserControl].((vm:RecordRetentionViewModel)DataContext).RemoveRuleCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" Text="No rules yet: nothing is ever proposed." IsVisible="{Binding !HasRules}" />
+                <ItemsControl ItemsSource="{Binding RuleWarnings}" IsVisible="{Binding HasRuleWarnings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="ErrorText" Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind of record" AutomationProperties.Name="Kind of record"
+                              ItemsSource="{Binding RecordTypes}" SelectedItem="{Binding RuleType}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="records:RetentionRecordType">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="State" AutomationProperties.Name="State"
+                              ItemsSource="{Binding StateChoices}" SelectedItem="{Binding RuleState}" />
+                    <NumericUpDown Grid.Column="2" shadUi:ControlAssist.Label="Keep (years)" AutomationProperties.Name="Keep years" Value="{Binding RuleYears}"
+                                   Minimum="1" Maximum="100" Increment="1" FormatString="0" />
+                    <Button Grid.Column="3" Classes="Secondary" VerticalAlignment="Bottom" Content="Save Rule" Command="{Binding SaveRuleCommand}" />
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Text="LEGAL HOLDS" />
+                <ItemsControl ItemsSource="{Binding Holds}" IsVisible="{Binding HasHolds}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="records:LegalHold">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <TextBlock VerticalAlignment="Center" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Classes="Secondary" Content="Release" AutomationProperties.Name="Release hold"
+                                        Command="{Binding $parent[UserControl].((vm:RecordRetentionViewModel)DataContext).ReleaseHoldCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" Text="No legal holds." IsVisible="{Binding !HasHolds}" />
+                <Border Classes="Callout Warning" IsVisible="{Binding IsReleasing}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Releasing.Text, StringFormat='Release this hold? {0}. The retention schedule and deletes can then reach these records again.'}" />
+                        <TextBox shadUi:ControlAssist.Label="Reason for releasing" AutomationProperties.Name="Reason for releasing" MaxLength="500"
+                                 PlaceholderText="Case closed, regulator's letter of 3 Dec" Text="{Binding ReleaseReason}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Destructive" Content="Release Hold" Command="{Binding ConfirmReleaseCommand}" />
+                            <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelReleaseCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Site or unit" AutomationProperties.Name="Site or unit to hold"
+                              ItemsSource="{Binding HoldTargets}" SelectedItem="{Binding HoldTarget}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Reason" AutomationProperties.Name="Hold reason" MaxLength="500"
+                             PlaceholderText="Litigation, audit, regulator's request" Text="{Binding HoldReason}" />
+                    <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Bottom" Content="Place Hold" Command="{Binding PlaceHoldCommand}" />
+                </Grid>
+
+                <Expander HorizontalAlignment="Stretch" IsVisible="{Binding HasReleasedHolds}" AutomationProperties.Name="Released holds">
+                    <Expander.Header>
+                        <TextBlock Classes="Body" Text="Released holds" />
+                    </Expander.Header>
+                    <ItemsControl ItemsSource="{Binding ReleasedHolds}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="records:LegalHold">
+                                <TextBlock Classes="Caption" Margin="{DynamicResource ListRowMargin}" Text="{Binding Text}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Expander>
+
+                <TextBlock Classes="GroupLabel" Text="REVIEW" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Content="Find Records" Command="{Binding FindRecordsCommand}" IsEnabled="{Binding IsIdle}" />
+                    <Button Classes="Ghost" Content="Tick All" Command="{Binding ChooseAllCommand}" IsVisible="{Binding HasReview}" IsEnabled="{Binding CanTick}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsBusy}">
+                    <ProgressBar IsIndeterminate="True" VerticalAlignment="Center" AutomationProperties.Name="Working" />
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                    <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelWorkCommand}" AutomationProperties.Name="Cancel the work" />
+                </StackPanel>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewSummary}" IsVisible="{Binding HasReview}" />
+                <!-- A virtualising list: only the rows on screen are built, so a long review stays quick. Locked while a confirm is pending. -->
+                <ListBox ItemsSource="{Binding Review}" IsVisible="{Binding HasReview}" IsEnabled="{Binding CanTick}" MaxHeight="420"
+                         Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Records past their retention time">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RetentionReviewRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <CheckBox VerticalAlignment="Center" IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" AutomationProperties.Name="Choose this record" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding ActionText}" IsVisible="{Binding CanChoose}" />
+                                    <TextBlock Classes="Caption" Text="{Binding HeldText}" IsVisible="{Binding IsHeld}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Ghost" Content="Hold" ToolTip.Tip="Hold this record, with the reason in the Reason box"
+                                        AutomationProperties.Name="Hold this record" IsVisible="{Binding CanChoose}"
+                                        Command="{Binding $parent[UserControl].((vm:RecordRetentionViewModel)DataContext).HoldRecordCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Classes="Destructive" Content="Apply to Ticked Records" Command="{Binding ApplyCommand}" IsVisible="{Binding HasReview}" IsEnabled="{Binding CanTick}"
+                        HorizontalAlignment="Left" />
+                <Border Classes="Callout Warning" IsVisible="{Binding IsConfirming}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Destructive" Content="Delete and Archive" Command="{Binding ConfirmApplyCommand}" />
+                            <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelApplyCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

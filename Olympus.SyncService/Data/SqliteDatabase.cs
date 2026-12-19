@@ -54,6 +54,8 @@ public sealed class SqliteDatabase
             command.ExecuteNonQuery();
             command.CommandText = Links.ExpiringLinkTable.Schema;   // Q87, Q91
             command.ExecuteNonQuery();
+            command.CommandText = PracticeApi.ApiTokenStore.Schema + Webhooks.WebhookStore.Schema;   // B3.30
+            command.ExecuteNonQuery();
         }
 
         // Columns added after a store was first created (2-finish): added once, plain ALTER TABLE.

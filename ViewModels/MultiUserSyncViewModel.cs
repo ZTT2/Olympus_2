@@ -141,6 +141,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         if (IsConnected) Conflicts.Load();
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
         LoadMailIfShown();   // the mail server card (MSG.20), administrators
+        LoadApiIfShown();   // the practice API card (B3.30), administrators
         if (IsSyncing) Links.Load();
         CheckServiceAfterLoad();
         AppSync.NotifyStatusChanged();

@@ -110,6 +110,15 @@ builder.Services.AddSingleton<ScheduledSendService>();
 builder.Services.AddSingleton<MailJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MailJob>());
 
+// The practice API and the webhooks (B3.30): tokens and hooks are kept in service-only tables; webhooks are off unless Sync:Webhooks is set.
+builder.Services.AddSingleton<Olympus.SyncService.PracticeApi.ApiTokenStore>();
+builder.Services.AddSingleton<Olympus.SyncService.PracticeApi.ApiRateLimit>();
+builder.Services.AddSingleton<Olympus.SyncService.PracticeApi.PracticeApiReader>();
+builder.Services.AddSingleton<Olympus.SyncService.Webhooks.WebhookStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Webhooks.IWebhookTransport, Olympus.SyncService.Webhooks.HttpWebhookTransport>();
+builder.Services.AddSingleton<Olympus.SyncService.Webhooks.WebhookService>();
+builder.Services.AddHostedService<Olympus.SyncService.Webhooks.WebhookJob>();
+
 var app = builder.Build();
 
 // Create the row store file and tables at start-up, not on the first request.

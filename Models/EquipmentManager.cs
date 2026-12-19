@@ -154,6 +154,7 @@ public static partial class EquipmentManager
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var name = EnsureSiteDeletable(transaction, id);
+        Records.LegalHolds.EnsureSiteNotHeld(transaction, id);   // B3.28
 
         foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))
             AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
@@ -367,6 +368,7 @@ public static partial class EquipmentManager
             r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));
         var label = AuditTrail.UnitLabel(transaction, id);
         EnsureUnitDeletable(transaction, id, label);
+        Records.LegalHolds.EnsureUnitNotHeld(transaction, id);   // B3.28
         // ADM.16: a unit's delete takes its tests along, so it needs Delete Tests when it has any.
         if (!Permissions.Allows(Permission.DeleteTests) && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id", ("$id", id)) > 0)
             throw new UnauthorizedAccessException(Permissions.DeleteRefusal);

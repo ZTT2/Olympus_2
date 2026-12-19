@@ -590,7 +590,8 @@ public static partial class TestManager
     /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>
     internal const string SignedElsewhere = "This test was signed or changed elsewhere. Close it, open it again and check it before signing.";
 
-    public static void DeleteSession(int sessionId)
+    /// <summary>Deletes an unsigned test. <paramref name="alsoRecord"/> writes more audit rows in the same transaction (the retention schedule's, B3.28).</summary>
+    public static void DeleteSession(int sessionId, Action<SqliteTransaction>? alsoRecord = null)
     {
         ClientAccess.EnsureCanEdit();
         Permissions.Ensure(Permission.DeleteTests, Permissions.DeleteRefusal);
@@ -605,6 +606,7 @@ public static partial class TestManager
         DeleteSession(transaction, sessionId);   // re-checks "signed" and "newer rules" under the write lock
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
+        alsoRecord?.Invoke(transaction);
         transaction.Commit();
     }
 
@@ -617,6 +619,7 @@ public static partial class TestManager
     internal static void DeleteSession(SqliteTransaction transaction, int sessionId, bool undoImport = false)
     {
         if (!undoImport && IsImported(transaction, sessionId)) throw new InvalidOperationException(ImportedDeleteRefusal);
+        Records.LegalHolds.EnsureTestNotHeld(transaction, sessionId);   // B3.28
         var existing = Db.Query(transaction,
             "SELECT UnitID, TestType, TestDate, SignedDate, TestType || ', ' || substr(TestDate, 1, 10) FROM TestSessions WHERE ID = $id",
             r => (UnitId: r.Int(0) ?? 0, Type: r.Str(1), Date: r.Date(2), Signed: r.Str(3), Link: r.Str(4)), ("$id", sessionId));
