@@ -25,6 +25,7 @@ public partial class DesignReviewDecisionViewModel : ViewModelBase
         _decided = decided;
         Summary = designLabel;
         IsApprove = approve;
+        LoadChecks();
     }
 
     /// <summary>Approve (true) or Return with Comments (false).</summary>

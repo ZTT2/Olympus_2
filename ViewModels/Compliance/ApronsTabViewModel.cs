@@ -27,7 +27,16 @@ public sealed class ApronsTabViewModel : ComplianceTabViewModel
         Fields.Add(new ComplianceField("In service since", FieldKind.Date));
         Fields.Add(new ComplianceField("Notes"));
         foreach (var field in Fields) field.Clear();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Editing) && Editing is null) _defects?.SetItem(null, null);
+        };
     }
+
+    private ApronDefectPanelViewModel? _defects;
+
+    /// <summary>The defect measurement under the item being changed (B5.30; physicists and administrators only).</summary>
+    public override ApronDefectPanelViewModel? DefectPanel => HomeViewModel.CanOpenPhysicistApplications ? _defects ??= new ApronDefectPanelViewModel(_today, Reload) : null;
 
     public override string Lead => "Aprons, thyroid shields and gloves by site, with a visual and a fluoroscopic check each year. " +
                                    "A rejected item stays on the reject list until a later check passes or you retire it. Photos go on a check.";
@@ -81,6 +90,7 @@ public sealed class ApronsTabViewModel : ComplianceTabViewModel
         Field("Location").Text = i.Location;
         Field("In service since").Date = i.InService;
         Field("Notes").Text = i.Notes;
+        DefectPanel?.SetItem(i.Id, $"{i.ItemCode}, {i.KindText}");
         _ = Photos!.ShowAsync(LeadApron.ChecksOf(i.Id).OrderByDescending(c => c.Date).ThenByDescending(c => c.Id).FirstOrDefault()?.Id);
     }
 

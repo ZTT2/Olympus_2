@@ -369,6 +369,13 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (SelectedRow is { } row) _host.RemindMe(row);
     }
 
+    /// <summary>Contract Specifications… (B5.27): the contract's promises for the selected unit and the acceptance test comparison.</summary>
+    [RelayCommand]
+    private void ContractSpecs()
+    {
+        if (CanEdit && SelectedRow is { } row) _host.ContractSpecs(row);
+    }
+
     /// <summary>Replace Unit… (EQM.11): Retire Unit with "Add replacement unit now…" ticked; the new unit takes the old one's place.</summary>
     [RelayCommand]
     private void Replace()

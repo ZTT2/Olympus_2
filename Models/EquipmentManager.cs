@@ -390,6 +390,7 @@ public static partial class EquipmentManager
         Dosimetry.MammoExams.DeleteForUnit(transaction, id);   // B5.17
         MrProtocolLibrary.DeleteForUnit(transaction, id);   // B5.19
         Dosimetry.CenteringAudit.DeleteForUnit(transaction, id);   // B5.21
+        Testing.ContractSpecs.DeleteForUnit(transaction, id);   // B5.27
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Money.ReplacementPlans.DeleteForUnit(transaction, id);   // its end of support and replace-by year (Q94)

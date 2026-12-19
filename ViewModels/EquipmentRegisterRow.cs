@@ -185,6 +185,9 @@ public interface IEquipmentRegisterHost
     /// <summary>Remind Me… (Q8) on a unit: the shared dialog.</summary>
     void RemindMe(EquipmentRegisterRow row);
 
+    /// <summary>Contract Specifications… (B5.27) on a unit: the contract's promises, the acceptance comparison and the punch list.</summary>
+    void ContractSpecs(EquipmentRegisterRow row) { }
+
     void ReturnToService(EquipmentRegisterRow row);
 
     void DeleteUnit(EquipmentRegisterRow row);

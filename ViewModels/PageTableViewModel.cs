@@ -95,10 +95,23 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
             _importEntries = _entries(); _importSlots = Slots(_importEntries);
             try
             {
+                // B5.26: a display QA export (Barco QAWeb, EIZO RadiCS) is turned into this table's own columns first; any other file is read as before.
+                if (DisplayQaImport.Convert(text, Definition, this) is { } display)
+                {
+                    if (display.Refusal is not null)
+                    {
+                        ImportNotice = display.Refusal + DisplayWarnings(display.Warnings);
+                        return;
+                    }
+
+                    text = display.Csv;
+                    ImportNotice = display.Note + DisplayWarnings(display.Warnings);
+                }
+
                 var preview = new MeterImportPreviewViewModel(text, Definition, this, CultureInfo.CurrentCulture);
                 if (!await ShowImportPreview(preview) || preview.Result is not { } writes || !CanImport) return;
                 var applied = _import!(writes);
-                ImportNotice = $"{applied.Written} values imported; {preview.LeftUnticked + applied.Refused} left unchanged.";
+                ImportNotice = (ImportNotice.StartsWith("Read as a display QA export", System.StringComparison.Ordinal) ? ImportNotice + " " : "") + $"{applied.Written} values imported; {preview.LeftUnticked + applied.Refused} left unchanged.";
                 if (preview.DroppedNote.Length > 0) ImportNotice += " " + preview.DroppedNote;
                 if (applied.Refused > 0) ImportNotice += " Table text is limited to 100,000 characters.";
             }
@@ -106,6 +119,9 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
         }, "Could not read the meter file.");
         if (failure is not null) ImportNotice = failure;
     }
+    /// <summary>All the warnings of a display QA export, counted and joined: the user needs every one of them to judge the values.</summary>
+    private static string DisplayWarnings(IReadOnlyList<string> warnings) =>
+        warnings.Count == 0 ? "" : $" {warnings.Count} warning{(warnings.Count == 1 ? "" : "s")}: " + string.Join(" ", warnings);
     /// <summary>The id of the test the export file name starts with; set by the session (owner test, or first reader of a shared page).</summary>
     internal string? ExportTestId { get; set; }
     /// <summary>The id of the page the export file name holds; set by the session.</summary>

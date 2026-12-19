@@ -26,6 +26,15 @@ public partial class EquipmentManagerViewModel
         _registerToolsRegistered = true;
         Dialog.Register<MoveUnitView, MoveUnitViewModel>();
         Dialog.Register<CompareUnitsView, CompareUnitsViewModel>();
+        Dialog.Register<ContractSpecsView, ContractSpecsViewModel>();
+    }
+
+    /// <summary>Contract Specifications… (B5.27) on a unit.</summary>
+    public void ContractSpecs(EquipmentRegisterRow row)
+    {
+        RegisterRegisterTools();
+        var site = SiteList.FirstOrDefault(s => s.SiteID == row.Unit.SiteID)?.Name ?? "";
+        Dialog.CreateDialog(new ContractSpecsViewModel(Dialog, row.Unit, site)).Dismissible().Show();
     }
 
     /// <summary>Compare Units (EQM.16): reads each unit's latest completed test, then shows the compare table.</summary>

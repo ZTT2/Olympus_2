@@ -93,6 +93,7 @@
                 </StackPanel>
             </Border>
             <local:BadgeImportPanel DataContext="{Binding ImportPanel}" IsVisible="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).ImportPanel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <local:ApronDefectPanel DataContext="{Binding DefectPanel}" IsVisible="{Binding HasItem}" />
             <local:StateFormPanel DataContext="{Binding FormPanel}" IsVisible="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).FormPanel, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <!-- The list under this one (Below) is made only when there is one: a view that holds itself would never end. -->
             <ContentControl Content="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).Below}">

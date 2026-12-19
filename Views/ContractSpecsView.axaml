@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ContractSpecsView"
+             x:DataType="vm:ContractSpecsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Contract Specifications (B5.27): the contract's promises for a unit, compared with its acceptance test, and the vendor punch list. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:ContractSpecsViewModel.ToleranceHint}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContractRowViewModel">
+                            <Grid ColumnDefinitions="2*,90,100,70,2*,100,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Quantity" Text="{Binding Quantity}" AutomationProperties.Name="Quantity" />
+                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Promised" Text="{Binding PromisedText}" AutomationProperties.Name="Promised value"
+                                         Classes.Error="{Binding PromisedUnreadable}" />
+                                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Tolerance" Text="{Binding Tolerance}" PlaceholderText="±5%" AutomationProperties.Name="Tolerance" />
+                                <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Unit" Text="{Binding Unit}" AutomationProperties.Name="Unit" />
+                                <TextBox Grid.Column="4" shadUi:ControlAssist.Label="Conditions" Text="{Binding Conditions}" PlaceholderText="kV, phantom, setting"
+                                         AutomationProperties.Name="Conditions" />
+                                <TextBox Grid.Column="5" shadUi:ControlAssist.Label="Clause" Text="{Binding Clause}" AutomationProperties.Name="Contract clause" />
+                                <CheckBox Grid.Column="6" VerticalAlignment="Bottom" Content="Field-comparable" IsChecked="{Binding FieldComparable}"
+                                          ToolTip.Tip="Untick when the promise only holds under factory conditions: a miss then stays off the punch list" />
+                                <Button Grid.Column="7" VerticalAlignment="Bottom" Classes="Ghost IconButton" ToolTip.Tip="Remove this promise"
+                                        AutomationProperties.Name="Remove this promise"
+                                        Command="{Binding $parent[ItemsControl].((vm:ContractSpecsViewModel)DataContext).RemoveRowCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Command="{Binding AddRowCommand}" IsVisible="{Binding CanEdit}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Promise" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Secondary" Command="{Binding CompareCommand}" ToolTip.Tip="Compare each promise with the unit's acceptance test">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Scale" />
+                            <TextBlock Text="Compare with Acceptance Test" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ComparisonNote}"
+                           IsVisible="{Binding ComparisonNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLines}">
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="testing:ContractLine">
+                                <Grid ColumnDefinitions="2*,2*,2*,2*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" TextWrapping="Wrap" Text="{Binding Spec.Quantity}" />
+                                    <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding PromisedText, StringFormat='Promised {0}'}" />
+                                    <TextBlock Grid.Column="2" TextWrapping="Wrap">
+                                        <Run Text="{Binding MeasuredText}" /><Run Text="  " /><Run Text="{Binding DeviationText}" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="3" TextWrapping="Wrap" Text="{Binding VerdictText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Command="{Binding ExportPunchPdfCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileText" />
+                                <TextBlock Text="Punch List as PDF" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding ExportPunchCsvCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Table" />
+                                <TextBlock Text="Punch List as CSV" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
