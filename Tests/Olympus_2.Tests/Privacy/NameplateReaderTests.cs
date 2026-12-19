@@ -107,4 +107,7 @@ public class NameplateReaderTests
         Assert.False(other.CanUse);
         Assert.Contains("reference models", other.Warning);
     }
+
+    [Fact]
+    public void A_year_zero_is_not_a_date() => Assert.Null(NameplateReader.DateOf("01/01/0000").Day);
 }

@@ -134,6 +134,7 @@ public class PatientDetailScanTests
         new DicomFile(ds).Save(stream);
         Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("phantom.dcm", stream.ToArray()).Outcome);
         Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("IMG0001", stream.ToArray()).Outcome);   // DICOM by its DICM mark
+        Assert.Null(PatientDetailScan.Scan("phantom.dcm", stream.ToArray()).Note);   // the redaction note only when something was found
     }
 
     [Fact]
@@ -155,9 +156,9 @@ public class PatientDetailScanTests
     {
         Assert.Equal("Patient name: [removed]\nkVp 80", PatientDetailRedaction.RedactText("Patient name: Doe, Jane\nkVp 80"));
         Assert.Equal("MRN: [removed], kVp 80", PatientDetailRedaction.RedactText("MRN: 1234567, kVp 80"));
-        Assert.Equal("Surname   MR#\n[removed]\nkVp 80", PatientDetailRedaction.RedactText("Surname   MR#\nDoe   998877\nkVp 80"));
+        Assert.Equal("Surname   MRN\n[removed]\n[removed]\n\nkVp 80", PatientDetailRedaction.RedactText("Surname   MRN\nDoe   998877\nRoe   112233\n\nkVp 80"));
         Assert.Equal(["patient name", "MRN", "hospital number", "patient ID"],
-            PatientDetailScan.FindInText("First name: Jane\nMR# 55\nHospital no. 12\npatient_id: 7").Select(f => f.Kind));
+            PatientDetailScan.FindInText("First name: Jane\nMR# 5512\nHospital no. 12\npatient_id: 7").Select(f => f.Kind));
     }
 
     [Fact]
@@ -255,6 +256,50 @@ public class PatientDetailScanTests
         var full = PatientDetailRedaction.RedactPdf(pdf).Data.Length;
         Assert.True(PatientDetailRedaction.Redact("a.pdf", pdf, maxBytes: full - 1).Data.Length < full);
         Assert.Contains("too big", PatientDetailRedaction.Redact("a.pdf", pdf, maxBytes: 100).Warning);
+    }
+
+    [Fact]
+    public void Stacked_labels_pair_with_the_lines_below_them()
+    {
+        Assert.Equal("Patient Name\nMRN\nDOB\n[removed]\n[removed]\n[removed]\nkVp 80",
+            PatientDetailRedaction.RedactText("Patient Name\nMRN\nDOB\nJohn Smith\n12345\n01/01/1950\nkVp 80"));
+        var copy = PatientDetailRedaction.Redact("t.txt", Encoding.UTF8.GetBytes("Patient Name   MRN   DOB\nJohn Smith   12345   01/01/1950\nJane Roe   67890   02/02/1960\n\nkVp 80"));
+        Assert.Null(copy.Warning);
+        var text = Encoding.UTF8.GetString(copy.Data);
+        Assert.DoesNotContain("John", text);
+        Assert.DoesNotContain("67890", text);
+        Assert.EndsWith("\n\nkVp 80", text);
+    }
+
+    [Fact]
+    public void Clinical_text_is_not_taken_for_a_patient_detail()
+    {
+        Assert.Empty(PatientDetailScan.FindInText("MR #2 coil check passed"));
+        Assert.Empty(PatientDetailScan.FindInText("Checked the label against the patient ID.\nkVp 80"));
+        Assert.Equal("Patient name: [removed]\tTube output 45 uGy/mAs",
+            PatientDetailRedaction.RedactText("Patient name: Jane Doe\tTube output 45 uGy/mAs"));
+        Assert.Equal("Patient name: [removed]   Tube output 45 uGy/mAs",
+            PatientDetailRedaction.RedactText("Patient name: Jane Doe   Tube output 45 uGy/mAs"));
+    }
+
+    [Fact]
+    public void A_table_header_below_a_title_or_a_blank_line_still_names_its_columns()
+    {
+        static string Copy(string name, string text) => Encoding.UTF8.GetString(PatientDetailRedaction.Redact(name, Encoding.UTF8.GetBytes(text)).Data);
+        Assert.Equal("Daily QC log\nDate,Patient Name,kVp\n2026-01-02,[removed],80\n",
+            Copy("log.csv", "Daily QC log\nDate,Patient Name,kVp\n2026-01-02,Jane Doe,80\n"));
+        Assert.Equal("\nDate;MRN;kVp\n2026-01-02;[removed];80\n", Copy("log.csv", "\nDate;MRN;kVp\n2026-01-02;1234567;80\n"));
+        Assert.Equal("Date,Patient Name,kVp\n2026-01-02,[removed],80\n", Copy("log.csv", "Date,Patient Name,kVp\n2026-01-02,\"Doe,\nJane\",80\n"));
+    }
+
+    [Fact]
+    public void A_utf32_file_is_read_and_written_back_as_utf32()
+    {
+        var data = Encoding.UTF32.GetPreamble().Concat(Encoding.UTF32.GetBytes("DOB: 1950-01-02\nok")).ToArray();
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("note.txt", data).Outcome);
+        var copy = PatientDetailRedaction.Redact("note.txt", data).Data;
+        Assert.Equal([0xFF, 0xFE, 0, 0], copy[..4]);
+        Assert.Equal("DOB: [removed]\nok", Encoding.UTF32.GetString(copy, 4, copy.Length - 4));
     }
 
     [Fact]

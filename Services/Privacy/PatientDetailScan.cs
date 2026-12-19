@@ -37,6 +37,11 @@ public sealed record PatientDetailFinding(string Kind, int Page)
 public sealed record PatientDetailScanResult(string FileName, PatientDetailOutcome Outcome, IReadOnlyList<PatientDetailFinding> Findings,
     bool CanRedact, string? Note = null)
 {
+    /// <summary>A DICOM header's patient name and ID (kept in memory only), so a name typed for the file is checked against them too.</summary>
+    public string? HeaderPatientName { get; init; }
+
+    public string? HeaderPatientId { get; init; }
+
     /// <summary>True when the file name itself holds a patient detail (the copy and the original are renamed).</summary>
     public bool NameHasIdentifier => Findings.Any(f => f.Page == PatientDetailFinding.InFileName);
 
@@ -166,8 +171,8 @@ public static partial class PatientDetailScan
         using var stream = new MemoryStream(data);
         var dataset = DicomFile.Open(stream, FileReadOption.SkipLargeTags).Dataset;
         var (found, name, id) = DicomFindings(dataset);
-        return Result(fileName, found, true, "A redacted copy clears the patient fields of the header; text burned into the image itself stays.",
-            NameFindings(fileName, name, id));
+        var note = found.Count > 0 ? "A redacted copy clears the patient fields of the header; text burned into the image itself stays." : null;
+        return Result(fileName, found, true, note, NameFindings(fileName, name, id)) with { HeaderPatientName = name, HeaderPatientId = id };
     }
 
     /// <summary>The patient details of a DICOM file's header (for tests and the re-scan of a copy).</summary>

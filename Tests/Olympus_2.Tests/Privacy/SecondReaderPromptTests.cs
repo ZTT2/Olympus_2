@@ -24,11 +24,23 @@ public class SecondReaderPromptTests
         var plain = SecondReader.Prompt(Session(), [], "Radiographic · GE Optima");
         Assert.DoesNotContain("note", plain, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("998877", plain);
-        Assert.Contains("flagged: Check against SN [removed]", plain);
+        Assert.DoesNotContain("Check against", plain);
+        Assert.Contains("%, flagged", plain);
 
         var withNotes = SecondReader.Prompt(Session(), [], null, includeNotes: true);
         Assert.Contains("Session note: Tube S/N [removed] replaced in May", withNotes);
         Assert.Contains("note: Serial no. [removed] meter", withNotes);
         Assert.DoesNotContain("AB-123", withNotes);
+        Assert.Contains("flagged: Check against SN [removed]", withNotes);
     }
+
+    [Theory]
+    [InlineData("S/N 4.2 dB on the low-contrast insert", "S/N 4.2 dB on the low-contrast insert")]
+    [InlineData("Sn filter 0.1 mm added", "Sn filter 0.1 mm added")]
+    [InlineData("sn ok", "sn ok")]
+    [InlineData("serial number unknown", "serial number unknown")]
+    [InlineData("SN 998877 checked", "SN [removed] checked")]
+    [InlineData("s/n: AB-12 swapped", "s/n [removed] swapped")]
+    public void Serial_scrub_leaves_clinical_text_alone(string text, string expected) =>
+        Assert.Equal(expected, SecondReader.Scrub(text));
 }

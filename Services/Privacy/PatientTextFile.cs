@@ -26,6 +26,7 @@ public static class PatientTextFile
     {
         if (data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF) return (Encoding.UTF8.GetString(data, 3, data.Length - 3), new UTF8Encoding(true), true);
         if (data.Length >= 4 && data[0] == 0xFF && data[1] == 0xFE && data[2] == 0 && data[3] == 0) return (new UTF32Encoding(false, true).GetString(data, 4, data.Length - 4), new UTF32Encoding(false, true), true);
+        if (data.Length >= 4 && data[0] == 0 && data[1] == 0 && data[2] == 0xFE && data[3] == 0xFF) return (new UTF32Encoding(true, true).GetString(data, 4, data.Length - 4), new UTF32Encoding(true, true), true);
         if (data.Length >= 2 && data[0] == 0xFF && data[1] == 0xFE) return (Encoding.Unicode.GetString(data, 2, data.Length - 2), Encoding.Unicode, true);
         if (data.Length >= 2 && data[0] == 0xFE && data[1] == 0xFF) return (Encoding.BigEndianUnicode.GetString(data, 2, data.Length - 2), Encoding.BigEndianUnicode, true);
         if (data.Length >= 4)
@@ -65,69 +66,76 @@ public static class PatientTextFile
     {
         if (!IsTable(fileName)) return PatientLabels.Find(text);
         var spans = new List<PatientSpan>();
-        var lines = text.Split('\n');
-        var delimiter = Ext(fileName) == "tsv" ? '\t' : Delimiter(lines[0]);
+        var delimiter = Ext(fileName) == "tsv" ? '\t' : Delimiter(text);
         var columns = new Dictionary<int, string>();
-        var offset = 0;
-        var header = true;
-        foreach (var raw in lines)
+        foreach (var row in Rows(text, delimiter))
         {
-            var line = raw.TrimEnd('\r');
-            if (line.Trim().Length > 0)
+            var cells = row.Select(c => text.Substring(c.Start, c.Length)).ToList();
+            if (cells.All(c => Bare(c).Length == 0)) continue;
+            if (IsHeader(cells))
             {
-                var cells = Cells(line, delimiter);
-                if (header)
-                {
-                    for (var c = 0; c < cells.Count; c++)
-                        if (PatientLabels.IsLabelOnly(line.Substring(cells[c].Start, cells[c].Length), out var kind)) columns[c] = kind;
-                    // a header with patient columns counts as found even with no rows under it (its empty span marks it)
-                    spans.AddRange(columns.Values.Distinct().Select(k => new PatientSpan(k, offset, 0)));
-                    header = false;
-                }
-                else
-                {
-                    for (var c = 0; c < cells.Count; c++)
-                    {
-                        var cell = line.Substring(cells[c].Start, cells[c].Length);
-                        if (columns.TryGetValue(c, out var kind))
-                        {
-                            if (cell.Trim().Trim('"').Trim().Length > 0 && cell.Trim('"') != Assistant.AssistantPrivacy.Removed)
-                                spans.Add(new PatientSpan(kind, offset + cells[c].Start, cells[c].Length));
-                        }
-                        else spans.AddRange(PatientLabels.Find(cell).Select(s => s with { Start = offset + cells[c].Start + s.Start }));
-                    }
-                }
+                // a header row (also one after a title row or a second table) sets the patient columns afresh
+                columns.Clear();
+                for (var c = 0; c < cells.Count; c++)
+                    if (PatientLabels.IsLabelOnly(cells[c], out var kind)) columns[c] = kind;
+                // a header with patient columns counts as found even with no rows under it (its empty span marks it)
+                spans.AddRange(columns.Values.Distinct().Select(k => new PatientSpan(k, row[0].Start, 0)));
+                continue;
             }
 
-            offset += raw.Length + 1;
+            for (var c = 0; c < cells.Count; c++)
+            {
+                if (columns.TryGetValue(c, out var kind))
+                {
+                    if (Bare(cells[c]).Length > 0 && Bare(cells[c]) != Assistant.AssistantPrivacy.Removed) spans.Add(new PatientSpan(kind, row[c].Start, row[c].Length));
+                }
+                else spans.AddRange(PatientLabels.Find(cells[c]).Select(s => s with { Start = row[c].Start + s.Start }));
+            }
         }
 
         return spans;
     }
 
-    /// <summary>The delimiter of a csv file: the comma, semicolon or tab its first line has most of.</summary>
-    private static char Delimiter(string firstLine) =>
-        new[] { ',', ';', '\t' }.OrderByDescending(d => firstLine.Count(c => c == d)).First();
+    private static string Bare(string cell) => cell.Trim().Trim('"').Trim();
 
-    /// <summary>Each cell's start and length in a line; a quoted cell may hold the delimiter.</summary>
-    internal static List<(int Start, int Length)> Cells(string line, char delimiter)
+    /// <summary>
+    /// A header row: at least one cell is a patient label and no cell holds a digit (a header names its columns; a data row has dates and
+    /// numbers). A title row ("QC log, March") has no patient label, so the header under it is still found.
+    /// </summary>
+    private static bool IsHeader(IReadOnlyList<string> cells) =>
+        cells.Any(c => PatientLabels.IsLabelOnly(c, out _)) && !cells.Any(c => c.Any(char.IsAsciiDigit));
+
+    /// <summary>The delimiter of a csv file: the comma, semicolon or tab that the busiest of its first non-blank lines has most of.</summary>
+    private static char Delimiter(string text)
     {
-        var cells = new List<(int, int)>();
+        var lines = text.Split('\n').Where(l => l.Trim().Length > 0).Take(10).ToList();
+        if (lines.Count == 0) return ',';
+        return lines.SelectMany(l => new[] { ',', ';', '\t' }.Select(d => (Delimiter: d, Count: l.Count(c => c == d))))
+            .OrderByDescending(x => x.Count).First().Delimiter;
+    }
+
+    /// <summary>The rows of a table text, each cell's start and length; a quoted cell may hold the delimiter and line breaks.</summary>
+    internal static List<List<(int Start, int Length)>> Rows(string text, char delimiter)
+    {
+        var rows = new List<List<(int, int)>>();
+        var row = new List<(int, int)>();
         var start = 0;
         var quoted = false;
-        for (var i = 0; i <= line.Length; i++)
+        for (var i = 0; i <= text.Length; i++)
         {
-            if (i < line.Length)
-            {
-                if (line[i] == '"') quoted = !quoted;
-                if (quoted || line[i] != delimiter) continue;
-            }
-
-            cells.Add((start, i - start));
+            var c = i < text.Length ? text[i] : '\n';
+            if (c == '"') quoted = !quoted;
+            if (quoted && i < text.Length) continue;
+            if (c != delimiter && c != '\n') continue;
+            var end = c == '\n' && i > start && text[i - 1] == '\r' ? i - 1 : i;
+            row.Add((start, end - start));
             start = i + 1;
+            if (c != '\n') continue;
+            rows.Add(row);
+            row = [];
         }
 
-        return cells;
+        return rows;
     }
 
     /// <summary>The kinds found in a file's text (a patient column counts even with no rows).</summary>

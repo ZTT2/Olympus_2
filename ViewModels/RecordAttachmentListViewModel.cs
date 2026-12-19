@@ -43,7 +43,7 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     {
         _table = table;
         _canEdit = canEdit;
-        Privacy = new AttachmentPrivacyCheck(paths => _recordId is { } id ? AddFilesAsync(paths, id) : Task.FromResult(false));
+        Privacy = new AttachmentPrivacyCheck(AddFilesAsync);
     }
 
     /// <summary>B3.29: the patient-detail scan before files are attached; files with patient details wait here for a choice.</summary>
@@ -150,7 +150,7 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     public async Task AttachAsync(IReadOnlyList<string> paths)
     {
         if (_recordId is not { } id || !CanEdit) return;
-        var now = await Privacy.ScreenAsync(paths);
+        var now = await Privacy.ScreenAsync(paths, id);
         if (now.Count > 0 && _recordId == id) await AddFilesAsync(now, id);   // another record shown meanwhile: the scan's results are dropped
     }
 

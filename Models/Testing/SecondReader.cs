@@ -54,7 +54,12 @@ public static partial class SecondReader
             text.Append("- ").Append(r.TestName).Append(": ").Append(r.Status);
             if (r.ResultValue is { } v) text.Append(", ").Append(Number(v, r.Decimals)).Append(Unit(r.ResultUnit));
             if (Limits(r) is { } limits) text.Append(", limits ").Append(limits);
-            if (r.ReviewFlag is { } flag) text.Append(", flagged: ").Append(Scrub(flag));
+            if (r.ReviewFlag is { } flag)
+            {
+                // the flag text is free text like a note, so it goes only when notes do
+                text.Append(", flagged");
+                if (includeNotes && !string.IsNullOrWhiteSpace(flag)) text.Append(": ").Append(Scrub(flag));
+            }
             if (includeNotes && !string.IsNullOrWhiteSpace(r.Notes)) text.Append(", note: ").Append(Scrub(r.Notes));
             var earlier = history.Select(h => (h.TestDate, Row: h.CountedResults.FirstOrDefault(x => string.Equals(x.TestId, r.TestId, StringComparison.OrdinalIgnoreCase))))
                 .Where(h => h.Row?.ResultValue is not null).ToList();
@@ -72,9 +77,10 @@ public static partial class SecondReader
 
     private static string Unit(string? unit) => string.IsNullOrWhiteSpace(unit) ? string.Empty : " " + unit.Trim();
 
-    // "serial no. 12345", "S/N: AB-12", "SN 998": the label stays, the number goes
-    [System.Text.RegularExpressions.GeneratedRegex(@"\b(serial(?:\s*(?:no\.?|number|#))?|s\s*/\s*n|sn)(?![A-Za-z])\s*[:#.]?\s*[A-Za-z0-9][A-Za-z0-9\-/.]*",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    // "serial no. 12345", "S/N: AB-12", "SN 998": the label stays, the number goes. The number needs a digit;
+    // "SN" counts only in capitals ("Sn" is a tin filter) and "S/N 4.2 dB" (signal-to-noise) is left alone.
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b((?i:serial(?:\s*(?:no\.?|number|#))?|s\s*/\s*n)|SN)(?![A-Za-z])\s*[:#.]?\s*(?!\d+[.,]\d+\b)(?=[A-Za-z0-9\-/]*\d)[A-Za-z0-9][A-Za-z0-9\-/.]*",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex SerialLabel();
 
     /// <summary>A note or flag on one line, with serial numbers cut out.</summary>

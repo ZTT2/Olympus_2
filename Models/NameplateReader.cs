@@ -141,7 +141,7 @@ public static partial class NameplateReader
                 int.Parse(full.Groups["y"].Value, CultureInfo.InvariantCulture));
             var monthFirst = culture.DateTimeFormat.ShortDatePattern.TrimStart().StartsWith('M');
             var (month, d) = a > 12 ? (b, a) : b > 12 ? (a, b) : monthFirst ? (a, b) : (b, a);
-            if (month is >= 1 and <= 12 && d >= 1 && d <= DateTime.DaysInMonth(Math.Clamp(y, 1, 9999), month)) day = new DateTime(y, month, d);
+            if (y is >= 1 and <= 9999 && month is >= 1 and <= 12 && d >= 1 && d <= DateTime.DaysInMonth(y, month)) day = new DateTime(y, month, d);
             if (day is { } read && a <= 12 && b <= 12 && a != b)
                 note = $"Read as {read.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)} ({(monthFirst ? "month" : "day")} first). Check it on the nameplate.";
         }

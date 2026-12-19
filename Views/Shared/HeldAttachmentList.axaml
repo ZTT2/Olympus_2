@@ -30,7 +30,7 @@
                                          AutomationProperties.Name="Name to attach the file under"
                                          ToolTip.Tip="The name the file is attached under. A name that holds a patient detail is replaced by attachment and its type." />
                                 <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" IsEnabled="{Binding !IsBusy}">
-                                    <Button Classes="Primary Small" IsVisible="{Binding CanAttachCopy}" Content="Attach Redacted Copy"
+                                    <Button Classes="Primary Small" IsVisible="{Binding CanAttachCopy}" Content="{Binding CopyText}"
                                             ToolTip.Tip="Attach a new copy with the patient details blacked out; the original is not attached"
                                             Command="{Binding AttachCopyCommand}" />
                                     <Button Classes="Outline Small" IsVisible="{Binding CanOpenCopy}" Content="Open Copy"

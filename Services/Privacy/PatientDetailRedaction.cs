@@ -7,6 +7,7 @@ using Docnet.Core.Models;
 using Docnet.Core.Readers;
 using FellowOakDicom;
 using Olympus.Sync.Contracts;
+using Olympus_2.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SkiaSharp;
@@ -140,20 +141,21 @@ public static class PatientDetailRedaction
             return new RedactedCopy([], $"Olympus makes redacted copies of PDFs up to {PatientDetailScan.MaxPages} pages.");
         byte[] result = [];
         var boxes = 0;
-        var hasText = false;
+        var unplaced = 0;
         foreach (var (scale, quality) in PdfSteps)
         {
             var pages = new List<(byte[] Jpeg, float WidthPt, float HeightPt)>();
-            boxes = 0;
+            boxes = unplaced = 0;
             Pages(pdf, scale, (_, page) =>
             {
                 var (width, height) = (page.GetPageWidth(), page.GetPageHeight());
                 var pixels = page.GetImage();
                 PdfRenderer.FlattenOntoWhite(pixels);
                 var characters = page.GetCharacters().ToList();
-                hasText |= PatientLabels.Find(new string(characters.Select(c => c.Char).ToArray())).Count > 0;
+                var spans = PatientLabels.Find(new string(characters.Select(c => c.Char).ToArray())).Count;
                 var found = PageBoxes(characters).ToList();
                 boxes += found.Count;
+                if (found.Count != spans) unplaced++;   // a value with no box of its own on this page
                 pages.Add((PageJpeg(pixels, width, height, found, quality), (float)(width / scale), (float)(height / scale)));
             });
 
@@ -171,7 +173,9 @@ public static class PatientDetailRedaction
             if (result.LongLength <= maxBytes) break;
         }
 
-        var warning = hasText && boxes == 0 ? "Olympus could not find where the details stand on the page, so nothing was blacked out." : null;
+        var warning = boxes == 0 ? "Olympus could not find where the details stand on the page, so nothing was blacked out."
+            : unplaced > 0 ? $"On {unplaced.Plural("page")} Olympus could not place a box over every detail. Check the copy, or don't attach it."
+            : null;
         return new RedactedCopy(result, warning);
     }
 

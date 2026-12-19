@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Olympus.Sync.Contracts;
 using Olympus_2.Services;
 using Olympus_2.Services.Assistant;
 using Olympus_2.Services.Privacy;
@@ -23,9 +22,10 @@ public sealed partial class HeldAttachmentRow : ObservableObject
 {
     private readonly AttachmentPrivacyCheck _owner;
 
-    internal HeldAttachmentRow(AttachmentPrivacyCheck owner, string path, PatientDetailScanResult result, RedactedCopy? copy)
+    internal HeldAttachmentRow(AttachmentPrivacyCheck owner, string path, PatientDetailScanResult result, RedactedCopy? copy, int recordId)
     {
         _owner = owner;
+        RecordId = recordId;
         Path = path;
         Result = result;
         Copy = copy;
@@ -34,6 +34,9 @@ public sealed partial class HeldAttachmentRow : ObservableObject
 
     /// <summary>The file on this computer (never read into the database until a choice is made).</summary>
     public string Path { get; }
+
+    /// <summary>The record the file was being attached to when it was held.</summary>
+    public int RecordId { get; }
 
     public PatientDetailScanResult Result { get; }
 
@@ -58,11 +61,14 @@ public sealed partial class HeldAttachmentRow : ObservableObject
 
     public bool HasCopyWarning => CopyWarning is not null;
 
-    /// <summary>Attach Redacted Copy and Open Copy show: a copy was made and checked clean.</summary>
+    /// <summary>Attach Redacted Copy (or Attach Renamed) shows: a copy was made and checked clean.</summary>
     public bool CanAttachCopy => Copy is { Warning: null };
 
-    /// <summary>Open Copy also shows for a copy with a warning, to look at it.</summary>
-    public bool CanOpenCopy => Copy is { Data.Length: > 0 };
+    /// <summary>"Attach Redacted Copy", or "Attach Renamed" when only the name held a detail (the content is the original's).</summary>
+    public string CopyText => Result.ContentHasIdentifier ? "Attach Redacted Copy" : "Attach Renamed";
+
+    /// <summary>Open Copy shows for a redacted copy (also one with a warning, to look at it); a renamed file is the original.</summary>
+    public bool CanOpenCopy => Result.ContentHasIdentifier && Copy is { Data.Length: > 0 };
 
     [ObservableProperty] private bool _isBusy;
 
@@ -97,11 +103,14 @@ public enum AttachmentChoice
 /// </summary>
 public sealed partial class AttachmentPrivacyCheck : ViewModelBase
 {
-    private readonly Func<IReadOnlyList<string>, Task<bool>> _attach;
+    private readonly Func<IReadOnlyList<string>, int, Task<bool>> _attach;
     private int _generation;
 
-    /// <param name="attach">The owner's ordinary "add these files" path, for a choice made on a held file; true when the files were added.</param>
-    public AttachmentPrivacyCheck(Func<IReadOnlyList<string>, Task<bool>> attach) => _attach = attach;
+    /// <param name="attach">
+    /// The owner's ordinary "add these files" path, for a choice made on a held file, with the record it was held for; true when the files
+    /// were added.
+    /// </param>
+    public AttachmentPrivacyCheck(Func<IReadOnlyList<string>, int, Task<bool>> attach) => _attach = attach;
 
     /// <summary>The Claude picture check (tests swap it); null uses <see cref="PatientDetailAssistant.CheckPictureAsync"/>.</summary>
     internal static Func<string, byte[], CancellationToken, Task<PatientDetailScanResult>>? PictureCheck { get; set; }
@@ -128,7 +137,7 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
     /// Scans <paramref name="paths"/> and returns the ones to attach now; the others wait in <see cref="Held"/>. A file over the size limit
     /// or one that can't be read goes straight on (the attach path says why it refuses it). Empty when <see cref="Clear"/> ran meanwhile.
     /// </summary>
-    public async Task<IReadOnlyList<string>> ScreenAsync(IReadOnlyList<string> paths)
+    public async Task<IReadOnlyList<string>> ScreenAsync(IReadOnlyList<string> paths, int recordId)
     {
         var generation = _generation;
         var pass = new List<string>();
@@ -137,44 +146,10 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
         var pictures = PictureCheckOn ?? ClaudeClient.ChecksAttachedPictures;
         foreach (var path in paths)
         {
-            var name = System.IO.Path.GetFileName(path);
-            try
-            {
-                if (new FileInfo(path).Length > SyncPayload.MaxBlobColumnBytes)
-                {
-                    pass.Add(path);
-                    continue;
-                }
-
-                var data = await Task.Run(() => File.ReadAllBytes(path));
-                var result = await Task.Run(() => PatientDetailScan.Scan(name, data));
-                if (result.Outcome == PatientDetailOutcome.NotRead && pictures && PatientDetailScan.IsPicture(name))
-                {
-                    var (checkedResult, problem) = await CheckPictureAsync(name, data);
-                    result = checkedResult ?? result;
-                    if (problem is not null) notes.Add($"{name}: Not checked by Claude: {problem}");
-                }
-
-                if (result.Outcome == PatientDetailOutcome.Found)
-                {
-                    RedactedCopy? copy = null;
-                    if (result.CanRedact)
-                        copy = await Task.Run(() => PatientDetailRedaction.TryRedact(name, data, result.ContentHasIdentifier));
-                    held.Add(new HeldAttachmentRow(this, path, result, copy));
-                    continue;
-                }
-
-                pass.Add(path);
-                if (result.Note is { } note && !(result.Outcome == PatientDetailOutcome.NotRead && PatientDetailScan.IsPicture(name))) notes.Add($"{name}: {note}");
-            }
-            catch (IOException)
-            {
-                pass.Add(path);   // the attach path reports a file it can't read
-            }
-            catch (UnauthorizedAccessException)
-            {
-                pass.Add(path);
-            }
+            var screening = await AttachmentScreen.FileAsync(path, pictures, PictureCheck);
+            if (screening.Note is { } note) notes.Add(note);
+            if (screening.PassStraight) pass.Add(path);
+            else held.Add(new HeldAttachmentRow(this, path, screening.Result!, screening.Copy, recordId));
         }
 
         if (generation != _generation) return [];   // another record is shown now
@@ -184,18 +159,19 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
         return pass;
     }
 
-    /// <summary>Claude's check of a picture, or why it gave none (too big, not a picture it can read, no answer).</summary>
-    private static Task<(PatientDetailScanResult? Result, string? Problem)> CheckPictureAsync(string name, byte[] data) =>
-        PatientDetailAssistant.TryCheckPictureAsync(name, data, PictureCheck);
-
     /// <summary>The name typed for a held file, made safe and given the original's extension.</summary>
     internal static string CleanName(string? typed, string original)
     {
         var ext = System.IO.Path.GetExtension(original);
-        var name = ExportNaming.CleanPart(typed, 120);
-        if (name.Length == 0) return PatientDetailScan.NeutralName(original);
-        return name.EndsWith(ext, StringComparison.OrdinalIgnoreCase) ? name : name + ext;
+        var name = ExportNaming.CleanPart(typed, MaxNameLength);
+        if (name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) name = name[..^ext.Length];
+        // room for " (redacted)" and the type within the longest name
+        var stem = name.Length > MaxNameLength - RedactedSuffix.Length - ext.Length ? name[..(MaxNameLength - RedactedSuffix.Length - ext.Length)].TrimEnd(' ', '.') : name;
+        return stem.Length == 0 ? PatientDetailScan.NeutralName(original) : stem + ext;
     }
+
+    private const int MaxNameLength = 120;
+    private const string RedactedSuffix = " (redacted)";
 
     /// <summary>Carries out the choice for a held file: attaches the copy or the original (under its new name), or drops it from the list.</summary>
     internal async Task ChooseAsync(HeldAttachmentRow row, AttachmentChoice choice)
@@ -204,7 +180,6 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
         row.IsBusy = true;
         try
         {
-            Note = null;
             if (choice == AttachmentChoice.None)
             {
                 Remove(row);
@@ -212,7 +187,7 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
             }
 
             var name = CleanName(row.NewName, row.FileName);
-            if (choice == AttachmentChoice.Redacted && (row.Copy is not { Warning: null } || PatientDetailScan.NameFindings(name).Count > 0))
+            if (choice == AttachmentChoice.Redacted && (row.Copy is not { Warning: null } || PatientDetailScan.NameFindings(name, row.Result.HeaderPatientName, row.Result.HeaderPatientId).Count > 0))
             {
                 if (row.Copy is { Warning: null }) Note = $"The name {name} still holds a patient detail. Give the copy another name.";
                 return;
@@ -228,7 +203,7 @@ public sealed partial class AttachmentPrivacyCheck : ViewModelBase
                 return;
             }
 
-            if (path is not null && await _attach([path])) Remove(row);
+            if (path is not null && await _attach([path], row.RecordId)) Remove(row);
         }
         finally
         {
