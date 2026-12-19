@@ -27,6 +27,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) yield break;
         yield return WorkspaceAction.Of("Survey Labels…", () => ShowSurveyLabels(record.AllSiteUnits.Where(u => !u.IsRetired)
             .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList(), site.Name ?? "Site"));
+        yield return WorkspaceAction.Of("Reject Analysis…", () => ShowRejectAnalysis(site.Name ?? "Site"));
         yield return WorkspaceAction.Of("Tags…", () => EditTags(site, null));
         yield return WorkspaceAction.Of("Merge Duplicate Site…", () => MergeSite(site));
         yield return WorkspaceAction.Of("Archive Site…", () => ArchiveSite(site));
@@ -48,6 +49,13 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>The summary of every unit of a modality at the site (the Equipment Manager's Site Summary).</summary>
     private void ShowSiteSummary(WorkspaceRecordData record, string? modality) =>
         Dialog.CreateDialog(new SiteSummaryViewModel(Dialog, record.Site, record.AllSiteUnits, modality)).Dismissible().Show();
+
+    /// <summary>The repeat and reject analysis of a DR reject log (B3.23); nothing is stored.</summary>
+    private void ShowRejectAnalysis(string siteName)
+    {
+        Dialog.Register<Views.RejectAnalysisView, RejectAnalysisViewModel>();
+        Dialog.CreateDialog(new RejectAnalysisViewModel(Dialog, siteName)).Dismissible().Show();
+    }
 
     /// <summary>A QR label sheet (PDF) of the units.</summary>
     private Task SaveLabels(IReadOnlyList<Units> units, string name) => units.Count == 0
